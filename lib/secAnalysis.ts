@@ -10,7 +10,7 @@ import { unstable_cache } from "next/cache";
 import { describeClaudeError, diagnoseMissingKey, resolveApiKey } from "@/lib/newsDigest";
 import { SEC_COMPANIES, getFilings, type Filing } from "@/lib/secFilings";
 
-export type AnalysisKind = "segments" | "outlook" | "risks" | "cashflow" | "customers" | "quarter";
+export type AnalysisKind = "all" | "segments" | "outlook" | "risks" | "cashflow" | "customers" | "quarter";
 
 interface KindDef {
   title: string;
@@ -18,7 +18,19 @@ interface KindDef {
   docs: (f: { q: Filing[]; k: Filing[] }) => { label: string; filing: Filing | undefined }[];
 }
 
+const SEPARATE: AnalysisKind[] = ["segments", "outlook", "risks", "cashflow", "customers", "quarter"];
+
 export const KINDS: Record<AnalysisKind, KindDef> = {
+  all: {
+    title: "Kompletna analiza (svih 7 pitanja)",
+    prompt: "", // sastavlja se niže iz pojedinačnih zadataka
+    docs: ({ q, k }) => [
+      { label: "Najnoviji 10-Q", filing: q[0] },
+      { label: "Prethodni 10-Q", filing: q[1] },
+      { label: "Najnoviji 10-K", filing: k[0] },
+      { label: "Prethodni 10-K", filing: k[1] },
+    ],
+  },
   segments: {
     title: "Prihodi po poslovnim segmentima",
     prompt:
@@ -70,6 +82,24 @@ export const KINDS: Record<AnalysisKind, KindDef> = {
   },
 };
 
+const ALL_HEADINGS: Record<string, string> = {
+  segments: "1. Prihodi po poslovnim segmentima",
+  outlook: "2. Izgledi, prognoze i planovi potrošnje — šta se promenilo",
+  risks: "3. Faktori rizika — samo novo",
+  cashflow: "4. Slobodni novčani tok i gde je još otišao novac",
+  customers: "6. Koncentracija kupaca (preko 10%)",
+  quarter: "7. Ovaj kvartal naspram prethodnog",
+};
+
+function combinedPrompt(): string {
+  const parts = SEPARATE.map((k) => `${ALL_HEADINGS[k]}\nZadatak: ${KINDS[k].prompt}`);
+  // pitanje 5 (insajderske prodaje) sajt rešava sam iz Form 4 obrazaca; ovde samo rezervisano mesto
+  parts.splice(4, 0, "5. Insajderske prodaje (Form 4)\nOvaj odeljak NE pišeš: umesto njega napiši tačno jedan red `[[INSIDERS]]` (sajt na to mesto ubacuje tabelu).");
+  return `Odgovori na SVIH sedam pitanja u jednom odgovoru, redom. Za svako pitanje napiši naslov u obliku "## <broj>. <naziv>" (tačno kako je dole navedeno), pa odgovor. Pitanja se odnose na dokumenta navedena iznad; "najnoviji" i "prethodni" izveštaj su označeni u listi. Pročitaj svaki dokument jednom i koristi ga za sva pitanja. Budi sažet: svaki odeljak najviše oko 250 reči plus tabela ili citati; ako neki odeljak ne možeš da potkrepiš dokumentom, napiši to u jednoj rečenici.
+
+${parts.join("\n\n")}`;
+}
+
 const SYSTEM = `Ti si pažljiv finansijski analitičar koji čita zvanične SEC izveštaje (10-Q, 10-K) za privatnog investitora iz Norveške.
 
 Pravila:
@@ -105,7 +135,7 @@ async function run(ticker: string, kind: AnalysisKind, urlsKey: string): Promise
 Izveštaji koje treba da pročitaš (adrese su na sec.gov; pročitaj svaki alatom web_fetch):
 ${list}
 
-Zadatak (originalni zahtev): ${def.prompt}
+Zadatak (originalni zahtev): ${kind === "all" ? combinedPrompt() : def.prompt}
 
 Odgovori na srpskom, prema pravilima iz uputstva. "Prethodni izveštaj" i slične oznake odnose se na gore navedena dokumenta.`;
 
@@ -116,7 +146,7 @@ Odgovori na srpskom, prema pravilima iz uputstva. "Prethodni izveštaj" i sličn
   for (let i = 0; i < 4; i++) {
     const response = await client.beta.messages.create({
       model: "claude-opus-5-5",
-      max_tokens: 16000,
+      max_tokens: kind === "all" ? 20000 : 16000,
       output_config: { effort: "medium" },
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",

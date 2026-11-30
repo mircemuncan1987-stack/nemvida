@@ -137,9 +137,14 @@ export default function FilingsAnalysis() {
   const keyOf = (id: string) => `${ticker}:${id}`;
   const stored = (id: string) => results[keyOf(id)] ?? load<AnalysisResult | InsidersData>(`nemvida_sec_v1:${ticker}:${id}`);
 
-  async function runSection(id: AnalysisKind | "insiders") {
+  // Jedan upit za svih 7 pitanja: Claude (6 pitanja) + Form 4 pravilima (pitanje 5), paralelno.
+  async function runAll() {
+    await Promise.all([runSection("all"), runSection("insiders", true)]);
+  }
+
+  async function runSection(id: AnalysisKind | "insiders", quiet = false) {
     const k = keyOf(id);
-    setBusy(k);
+    if (!quiet) setBusy(k);
     setErrors((e) => ({ ...e, [k]: "" }));
     try {
       if (id === "insiders") {
@@ -158,7 +163,7 @@ export default function FilingsAnalysis() {
     } catch (e) {
       setErrors((x) => ({ ...x, [k]: e instanceof Error ? e.message : "Greška" }));
     } finally {
-      setBusy(null);
+      if (!quiet) setBusy(null);
     }
   }
 
@@ -176,6 +181,45 @@ export default function FilingsAnalysis() {
         Izveštaje čita Claude direktno sa SEC EDGAR-a, i to samo kad klikneš dugme. Jedan klik čita jedan ili dva duga dokumenta, pa košta znatno više od rezimea tržišta (procena: oko 0,5–2 USD; stvarnu potrošnju vidiš na console.anthropic.com). Rezultati se pamte u pregledaču. TSMC i Investor AB nisu u listi jer ne podnose 10-Q/10-K.
       </p>
 
+      <section className="rounded-xl border-2 border-blue-500/40 p-4 mb-6">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="font-bold text-zinc-900 dark:text-zinc-50">Sve odjednom — odgovor na svih 7 pitanja</h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 max-w-xl">Jedan klik: Claude jednom pročita izveštaje i odgovori na sva pitanja redom, a insajderske prodaje (pitanje 5) sajt ubacuje iz Form 4 obrazaca. Jeftinije je od sedam odvojenih analiza jer se dokumenta čitaju samo jednom.</p>
+          </div>
+          <button onClick={runAll} disabled={busy !== null}
+            className="px-3 py-1.5 rounded-md text-xs font-medium bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60">
+            {busy === keyOf("all") ? "Claude čita izveštaje… (do par minuta)" : stored("all") ? "Osveži sve" : "Analiziraj sve (AI, troši kredit)"}
+          </button>
+        </div>
+        {errors[keyOf("all")] && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{errors[keyOf("all")]}</p>}
+        {(() => {
+          const all = stored("all") as AnalysisResult | null;
+          if (!all) return null;
+          const ins = stored("insiders") as InsidersData | null;
+          const [before, after] = all.text.split("[[INSIDERS]]");
+          return (
+            <div className="mt-3">
+              <Markdown text={before} />
+              {after !== undefined && (
+                <div className="my-3">
+                  {ins ? <Insiders data={ins} /> : <p className="text-sm text-zinc-500">Insajderske prodaje se ovog puta nisu učitale — klikni „Učitaj (besplatno)” u odeljku 5 ispod.</p>}
+                </div>
+              )}
+              {after !== undefined && <Markdown text={after} />}
+              <div className="mt-3 text-[11px] text-zinc-400">
+                Izvori:{" "}
+                {all.docs.map((d, i) => (
+                  <span key={i}>{i > 0 ? " · " : ""}<a className="underline" href={d.url} target="_blank" rel="noreferrer">{d.label} ({d.form}, period {d.reportDate || "?"}, podnet {d.filingDate})</a></span>
+                ))}
+                . AI tekst proveri sa originalnim dokumentom pre oslanjanja na brojeve.
+              </div>
+            </div>
+          );
+        })()}
+      </section>
+
+      <h3 className="text-sm font-semibold uppercase text-zinc-500 dark:text-zinc-400 mb-2">Ili samo jedno pitanje</h3>
       <div className="space-y-4">
         {SECTIONS.map((s) => {
           const k = keyOf(s.id);
