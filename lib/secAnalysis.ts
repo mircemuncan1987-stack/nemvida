@@ -10,7 +10,7 @@ import { unstable_cache } from "next/cache";
 import { describeClaudeError, diagnoseMissingKey, resolveApiKey } from "@/lib/newsDigest";
 import { SEC_COMPANIES, getFilings, type Filing } from "@/lib/secFilings";
 
-export type AnalysisKind = "all" | "segments" | "outlook" | "risks" | "cashflow" | "customers" | "quarter";
+export type AnalysisKind = "all" | "outlook" | "risks";
 
 interface KindDef {
   title: string;
@@ -18,11 +18,11 @@ interface KindDef {
   docs: (f: { q: Filing[]; k: Filing[] }) => { label: string; filing: Filing | undefined }[];
 }
 
-const SEPARATE: AnalysisKind[] = ["segments", "outlook", "risks", "cashflow", "customers", "quarter"];
+const SEPARATE: AnalysisKind[] = ["outlook", "risks"];
 
 export const KINDS: Record<AnalysisKind, KindDef> = {
   all: {
-    title: "Kompletna analiza (svih 7 pitanja)",
+    title: "Izgledi i faktori rizika (jedan upit)",
     prompt: "", // sastavlja se niže iz pojedinačnih zadataka
     docs: ({ q, k }) => [
       { label: "Najnoviji 10-Q", filing: q[0] },
@@ -30,12 +30,6 @@ export const KINDS: Record<AnalysisKind, KindDef> = {
       { label: "Najnoviji 10-K", filing: k[0] },
       { label: "Prethodni 10-K", filing: k[1] },
     ],
-  },
-  segments: {
-    title: "Prihodi po poslovnim segmentima",
-    prompt:
-      "Read the newest 10-Q. Break revenue down by business. What share of the total is each, and which grew or shrank vs a year ago? Name the section each number came from.",
-    docs: ({ q }) => [{ label: "Najnoviji 10-Q", filing: q[0] }],
   },
   outlook: {
     title: "Izgledi i prognoze — šta se promenilo",
@@ -56,46 +50,16 @@ export const KINDS: Record<AnalysisKind, KindDef> = {
       { label: "Prethodni 10-K", filing: k[1] },
     ],
   },
-  cashflow: {
-    title: "Slobodni novčani tok i gde je još otišao novac",
-    prompt:
-      "Take cash from operations minus spending on property and equipment, this year so far vs the same months last year. Where else did the cash go?",
-    docs: ({ q }) => [{ label: "Najnoviji 10-Q", filing: q[0] }],
-  },
-  customers: {
-    title: "Koncentracija kupaca (preko 10%)",
-    prompt:
-      "Is any single customer over 10% of revenue or of money owed to the company? Has that changed since the last filing? Quote the sentence.",
-    docs: ({ q }) => [
-      { label: "Najnoviji 10-Q", filing: q[0] },
-      { label: "Prethodni 10-Q", filing: q[1] },
-    ],
-  },
-  quarter: {
-    title: "Ovaj kvartal naspram prethodnog — samo stavke koje su se pomerile",
-    prompt:
-      "Put this quarter next to the last one in a table. Only show the lines that moved, with both numbers and the change.",
-    docs: ({ q }) => [
-      { label: "Najnoviji 10-Q (ovaj kvartal)", filing: q[0] },
-      { label: "Prethodni 10-Q (prošli kvartal)", filing: q[1] },
-    ],
-  },
 };
 
 const ALL_HEADINGS: Record<string, string> = {
-  segments: "1. Prihodi po poslovnim segmentima",
   outlook: "2. Izgledi, prognoze i planovi potrošnje — šta se promenilo",
   risks: "3. Faktori rizika — samo novo",
-  cashflow: "4. Slobodni novčani tok i gde je još otišao novac",
-  customers: "6. Koncentracija kupaca (preko 10%)",
-  quarter: "7. Ovaj kvartal naspram prethodnog",
 };
 
 function combinedPrompt(): string {
   const parts = SEPARATE.map((k) => `${ALL_HEADINGS[k]}\nZadatak: ${KINDS[k].prompt}`);
-  // pitanje 5 (insajderske prodaje) sajt rešava sam iz Form 4 obrazaca; ovde samo rezervisano mesto
-  parts.splice(4, 0, "5. Insajderske prodaje (Form 4)\nOvaj odeljak NE pišeš: umesto njega napiši tačno jedan red `[[INSIDERS]]` (sajt na to mesto ubacuje tabelu).");
-  return `Odgovori na SVIH sedam pitanja u jednom odgovoru, redom. Za svako pitanje napiši naslov u obliku "## <broj>. <naziv>" (tačno kako je dole navedeno), pa odgovor. Pitanja se odnose na dokumenta navedena iznad; "najnoviji" i "prethodni" izveštaj su označeni u listi. Pročitaj svaki dokument jednom i koristi ga za sva pitanja. Budi sažet: svaki odeljak najviše oko 250 reči plus tabela ili citati; ako neki odeljak ne možeš da potkrepiš dokumentom, napiši to u jednoj rečenici.
+  return `Odgovori na OBA pitanja u jednom odgovoru, redom. Za svako pitanje napiši naslov u obliku "## <broj>. <naziv>" (tačno kako je dole navedeno), pa odgovor. "Najnoviji" i "prethodni" izveštaj su označeni u listi iznad. Pročitaj svaki dokument jednom i koristi ga za oba pitanja. Ne skraćuj citate: tražene delove navedi doslovno.
 
 ${parts.join("\n\n")}`;
 }
@@ -147,7 +111,7 @@ Odgovori na srpskom, prema pravilima iz uputstva. "Prethodni izveštaj" i sličn
     const response = await client.beta.messages.create({
       model: "claude-opus-5-5",
       max_tokens: kind === "all" ? 20000 : 16000,
-      output_config: { effort: "medium" },
+      output_config: { effort: "high" },
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       system: SYSTEM,
