@@ -8,19 +8,34 @@ import { XMLParser } from "fast-xml-parser";
 
 export { SEC_COMPANIES } from "@/lib/secCompanies";
 
+// CIK brojevi su stalni; fiksna lista štedi jedan poziv ka SEC-u i izbegava www.sec.gov/files.
+const KNOWN_CIK: Record<string, string> = {
+  V: "1403161", MA: "1141391", AXP: "4962", NVDA: "1045810", AMZN: "1018724",
+  META: "1326801", GOOGL: "1652044", MSFT: "789019", MRK: "310158", KO: "21344",
+};
+
 const UA = process.env.SEC_USER_AGENT || "NemvidaFinance research tool";
 
-export function secErrorMessage(status: number, host: string): string {
+// Opis stanja promenljive SEC_USER_AGENT bez otkrivanja njene vrednosti.
+function uaStatus(): string {
+  const v = process.env.SEC_USER_AGENT;
+  const env = process.env.VERCEL_ENV ?? "nepoznato";
+  if (!v) return `SEC_USER_AGENT NIJE vidljiva serveru (okruženje: ${env}) — promenljiva nije sačuvana za ovo okruženje ili ime nije tačno.`;
+  return `SEC_USER_AGENT je postavljena (okruženje: ${env}, ${v.length} znakova, ${v.includes("@") ? "sadrži @" : "NE sadrži @ — treba da sadrži e-mail adresu"}).`;
+}
+
+export function secErrorMessage(status: number, host: string, body = ""): string {
   const base = `SEC EDGAR odgovorio sa ${status} (${host}).`;
   if (status === 403 || status === 429) {
-    return `${base} SEC traži da se klijent predstavi imenom i e-mail adresom: na Vercel-u dodaj promenljivu SEC_USER_AGENT (vrednost npr. "Nemvida Finance tvoja.adresa@gmail.com") za Production i pošalji novu verziju. Ako je već dodata, SEC možda privremeno ograničava zahteve — pokušaj za minut.`;
+    const snippet = body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+    return `${base} ${uaStatus()}${snippet ? ` Odgovor SEC-a: "${snippet}".` : ""} SEC traži da se klijent predstavi imenom i e-mail adresom (promenljiva SEC_USER_AGENT na Vercel-u, npr. "Nemvida Finance tvoja.adresa@gmail.com").`;
   }
   return base;
 }
 
 async function secJson(url: string, revalidate = 3600): Promise<any> {
   const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, next: { revalidate } });
-  if (!res.ok) throw new Error(secErrorMessage(res.status, new URL(url).hostname));
+  if (!res.ok) throw new Error(secErrorMessage(res.status, new URL(url).hostname, await res.text().catch(() => "")));
   return res.json();
 }
 
@@ -46,10 +61,9 @@ function docUrl(cik: string, accession: string, doc: string): string {
 }
 
 export async function getFilings(ticker: string): Promise<CompanyFilings> {
-  const tickers = await secJson("https://www.sec.gov/files/company_tickers.json", 86400);
-  const entry = Object.values<any>(tickers).find((e) => String(e.ticker).toUpperCase() === ticker.toUpperCase());
-  if (!entry) throw new Error(`Tiker ${ticker} nije pronađen na SEC EDGAR-u`);
-  const cik = String(entry.cik_str);
+  const cik = KNOWN_CIK[ticker.toUpperCase()];
+  if (!cik) throw new Error(`Tiker ${ticker} nije podržan`);
+  const entry = { title: ticker };
   const sub = await secJson(`https://data.sec.gov/submissions/CIK${cik.padStart(10, "0")}.json`);
   const r = sub?.filings?.recent;
   if (!r?.form) throw new Error("EDGAR nije vratio listu prijava");
