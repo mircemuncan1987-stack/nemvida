@@ -6,7 +6,7 @@
 // oznake (tagovi) se razlikuju među kompanijama, pa nekad stavke nedostaju —
 // tada se to otvoreno kaže.
 
-import { getFilings, type Filing } from "@/lib/secFilings";
+import { getFilings, secErrorMessage, type Filing } from "@/lib/secFilings";
 
 const UA = process.env.SEC_USER_AGENT || "NemvidaFinance research tool";
 const DAY = 86400_000;
@@ -26,7 +26,7 @@ async function companyFacts(cik: string): Promise<any> {
     headers: { "User-Agent": UA, Accept: "application/json" },
     cache: "no-store", // odgovor je veći od 2 MB, što Next keš ne prima
   });
-  if (!res.ok) throw new Error(`SEC EDGAR (companyfacts) odgovorio sa ${res.status}`);
+  if (!res.ok) throw new Error(secErrorMessage(res.status, "data.sec.gov"));
   return res.json();
 }
 
@@ -352,7 +352,7 @@ export async function freeSegments(ticker: string): Promise<SegmentsResult> {
   const q = info.tenQ[0];
   if (!q) throw new Error("Nema pronađenog 10-Q");
   const res = await fetch(q.url, { headers: { "User-Agent": UA }, next: { revalidate: 86400 } });
-  if (!res.ok) throw new Error(`10-Q nije dostupan (${res.status})`);
+  if (!res.ok) throw new Error(secErrorMessage(res.status, "www.sec.gov"));
   const html = await res.text();
   const ctxs = parseContexts(html);
   const nums = parseNumbers(html).filter((n) => REV_CONCEPTS.includes(n.name));

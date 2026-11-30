@@ -10,9 +10,17 @@ export { SEC_COMPANIES } from "@/lib/secCompanies";
 
 const UA = process.env.SEC_USER_AGENT || "NemvidaFinance research tool";
 
+export function secErrorMessage(status: number, host: string): string {
+  const base = `SEC EDGAR odgovorio sa ${status} (${host}).`;
+  if (status === 403 || status === 429) {
+    return `${base} SEC traži da se klijent predstavi imenom i e-mail adresom: na Vercel-u dodaj promenljivu SEC_USER_AGENT (vrednost npr. "Nemvida Finance tvoja.adresa@gmail.com") za Production i pošalji novu verziju. Ako je već dodata, SEC možda privremeno ograničava zahteve — pokušaj za minut.`;
+  }
+  return base;
+}
+
 async function secJson(url: string, revalidate = 3600): Promise<any> {
   const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, next: { revalidate } });
-  if (!res.ok) throw new Error(`SEC EDGAR odgovorio sa ${res.status} (${new URL(url).hostname})`);
+  if (!res.ok) throw new Error(secErrorMessage(res.status, new URL(url).hostname));
   return res.json();
 }
 
