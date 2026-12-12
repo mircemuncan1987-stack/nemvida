@@ -16,7 +16,7 @@ import {
   type RangeId,
   type SeriesSource,
 } from "@/lib/corrections";
-import { SWING_THRESHOLD, analyzeTrend, conclusion, implication, detectPatterns, zigzag, type Bias, type Pattern, type TrendResult } from "@/lib/patterns";
+import { SWING_THRESHOLD, analyzeTrend, conclusion, implication, detectPatterns, zigzag, type Bias, type TrendResult } from "@/lib/patterns";
 import type { CorrectionsExplanation, ExplainResult } from "@/lib/correctionsExplain";
 
 // Grafikon cene akcije + lista korekcija (padova od vrha), sa objašnjenjem
@@ -57,6 +57,9 @@ const FUNDAMENTALS_LABEL: Record<string, { text: string; cls: string }> = {
   ne: { text: "Nije fundamentalno", cls: "bg-emerald-600/10 text-emerald-700 dark:text-emerald-400" },
   nejasno: { text: "Veza sa fundamentima nejasna", cls: "bg-zinc-500/15 text-zinc-600 dark:text-zinc-400" },
 };
+
+// Svaka prepoznata formacija na grafikonu dobija svoju boju (isti redosled kao u listi ispod).
+const PATTERN_COLORS = ["#9333ea", "#ea580c", "#0d9488", "#db2777", "#ca8a04"];
 
 const TREND_CLS: Record<string, string> = {
   up: "bg-emerald-600/15 text-emerald-700 dark:text-emerald-400",
@@ -131,7 +134,7 @@ export default function PriceHistoryChart({ symbol, companyName, currency }: { s
   }, [points, range, cfg.source]);
   const [showPivots, setShowPivots] = useState(false);
   const [selPattern, setSelPattern] = useState<string | null>(null);
-  const activePattern: Pattern | null = analysis?.patterns.find((p) => p.id === selPattern) ?? null;
+  const [showPatterns, setShowPatterns] = useState(true);
 
   // Pregled trenda po periodima (iz već učitanih nizova).
   const multi = useMemo(() => {
@@ -328,19 +331,41 @@ export default function PriceHistoryChart({ symbol, companyName, currency }: { s
                 analysis?.pivots.map((pv, i) => (
                   <circle key={i} cx={geo.x(pv.ts)} cy={geo.y(pv.price)} r={3} fill={pv.type === "H" ? "#16a34a" : "#dc2626"} fillOpacity={pv.confirmed ? 0.9 : 0.4} />
                 ))}
-              {activePattern && (
-                <g>
-                  {activePattern.lines.map((l, i) => (
-                    <line key={i} x1={geo.x(l.a.ts)} y1={geo.y(l.a.price)} x2={geo.x(l.b.ts)} y2={geo.y(l.b.price)} stroke="#d97706" strokeWidth={1.6} strokeDasharray="6 3" />
-                  ))}
-                  {activePattern.points.length > 1 && (
-                    <polyline points={activePattern.points.map((p) => `${geo.x(p.ts)},${geo.y(p.price)}`).join(" ")} fill="none" stroke="#d97706" strokeWidth={1.2} strokeOpacity={0.7} />
-                  )}
-                  {activePattern.points.map((p, i) => (
-                    <circle key={i} cx={geo.x(p.ts)} cy={geo.y(p.price)} r={4} fill="#d97706" />
-                  ))}
-                </g>
-              )}
+              {showPatterns && analysis &&
+                analysis.patterns.map((pt, idx) => {
+                  const col = PATTERN_COLORS[idx % PATTERN_COLORS.length];
+                  const dim = selPattern != null && selPattern !== pt.id;
+                  const hot = selPattern === pt.id;
+                  const xs = [...pt.points.map((p) => p.ts), ...pt.lines.flatMap((l) => [l.a.ts, l.b.ts])];
+                  const ys = [...pt.points.map((p) => p.price), ...pt.lines.flatMap((l) => [l.a.price, l.b.price])];
+                  const x0 = geo.x(Math.min(...xs));
+                  const x1 = geo.x(Math.max(...xs));
+                  const yTop = geo.y(Math.max(...ys)) - 4;
+                  const yBot = geo.y(Math.min(...ys)) + 4;
+                  const arrow = pt.bias === "bikovska" ? "▲" : pt.bias === "medvedja" ? "▼" : "●";
+                  const label = `${arrow} ${pt.name}${pt.status === "potvrđena" ? " ✓" : ""}`;
+                  const lw = label.length * 5.8 + 10;
+                  const lx = Math.min(Math.max(PAD.l, x0), W - PAD.r - lw);
+                  const ly = PAD.t + 2 + idx * 17; // oznake su složene jedna ispod druge, da se ne preklapaju
+                  return (
+                    <g key={pt.id} opacity={dim ? 0.25 : 1}>
+                      <rect x={x0} y={yTop} width={Math.max(4, x1 - x0)} height={Math.max(6, yBot - yTop)} fill={col} fillOpacity={hot ? 0.16 : 0.08} stroke={col} strokeOpacity={0.6} strokeDasharray="3 3" />
+                      {pt.lines.map((l, i) => (
+                        <line key={i} x1={geo.x(l.a.ts)} y1={geo.y(l.a.price)} x2={geo.x(l.b.ts)} y2={geo.y(l.b.price)} stroke={col} strokeWidth={hot ? 2.4 : 1.7} strokeDasharray="6 3" />
+                      ))}
+                      {pt.points.length > 1 && (
+                        <polyline points={pt.points.map((q) => `${geo.x(q.ts)},${geo.y(q.price)}`).join(" ")} fill="none" stroke={col} strokeWidth={hot ? 2 : 1.3} strokeOpacity={0.8} />
+                      )}
+                      {pt.points.map((q, i) => (
+                        <circle key={i} cx={geo.x(q.ts)} cy={geo.y(q.price)} r={hot ? 5 : 3.8} fill={col} stroke="white" strokeWidth={1} />
+                      ))}
+                      <g onClick={() => setSelPattern(selPattern === pt.id ? null : pt.id)} style={{ cursor: "pointer" }}>
+                        <rect x={lx} y={ly} width={lw} height={15} rx={3} fill={col} />
+                        <text x={lx + 5} y={ly + 11} fontSize={10} fontWeight={600} fill="white">{label}</text>
+                      </g>
+                    </g>
+                  );
+                })}
               {hp && (
                 <g>
                   <line x1={geo.x(hp.timestamp)} x2={geo.x(hp.timestamp)} y1={PAD.t} y2={H - PAD.b} className="stroke-zinc-400" strokeWidth={1} />
@@ -362,10 +387,16 @@ export default function PriceHistoryChart({ symbol, companyName, currency }: { s
             <div className="mt-4 rounded-lg border border-zinc-200 dark:border-zinc-800 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <h4 className="text-sm font-semibold">Trend i formacije</h4>
-                <label className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer">
-                  <input type="checkbox" checked={showPivots} onChange={(e) => setShowPivots(e.target.checked)} />
-                  Prikaži vrhove (zeleno) i dna (crveno)
-                </label>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <label className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer">
+                    <input type="checkbox" checked={showPatterns} onChange={(e) => setShowPatterns(e.target.checked)} />
+                    Označi formacije na grafikonu
+                  </label>
+                  <label className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer">
+                    <input type="checkbox" checked={showPivots} onChange={(e) => setShowPivots(e.target.checked)} />
+                    Prikaži vrhove (zeleno) i dna (crveno)
+                  </label>
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-3 mb-2">
                 <span className={`px-2.5 py-1 rounded-md text-sm font-bold ${TREND_CLS[analysis.trend.direction]}`}>{analysis.trend.label}</span>
@@ -404,14 +435,14 @@ export default function PriceHistoryChart({ symbol, companyName, currency }: { s
                 <p className="text-sm text-zinc-500 dark:text-zinc-400">U ovom periodu nije prepoznata jasna klasična formacija (dvostruki vrh/dno, glava i ramena, trougao, klin, kanal).</p>
               ) : (
                 <ul className="space-y-2">
-                  {analysis.patterns.map((pt) => (
-                    <li key={pt.id} className={`rounded-md border p-2.5 text-sm ${selPattern === pt.id ? "border-amber-500" : "border-zinc-200 dark:border-zinc-800"}`}>
+                  {analysis.patterns.map((pt, idx) => (
+                    <li key={pt.id} className="rounded-md border p-2.5 text-sm" style={{ borderColor: selPattern === pt.id ? PATTERN_COLORS[idx % PATTERN_COLORS.length] : undefined, borderLeftWidth: 4, borderLeftColor: PATTERN_COLORS[idx % PATTERN_COLORS.length] }}>
                       <div className="flex flex-wrap items-center gap-2">
                         <b>{pt.name}</b>
                         <span className={`text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded ${BIAS_CLS[pt.bias]}`}>{BIAS_LABEL[pt.bias]}</span>
                         <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-zinc-500/15 text-zinc-600 dark:text-zinc-300">{pt.status}</span>
                         <button onClick={() => setSelPattern(selPattern === pt.id ? null : pt.id)} className="ml-auto text-xs text-blue-600 dark:text-blue-400 hover:underline">
-                          {selPattern === pt.id ? "Sakrij sa grafikona" : "Prikaži na grafikonu"}
+                          {selPattern === pt.id ? "Skloni isticanje" : "Istakni na grafikonu"}
                         </button>
                       </div>
                       <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">{pt.description}</p>
