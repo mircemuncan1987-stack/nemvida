@@ -14,38 +14,38 @@ export interface PortfolioHolding {
   region?: string; // samo za fondove/gotovinu bez tikera, gde se zemlja ne može preuzeti iz Yahoo profila
 }
 
-// Prefilled iz stvarnog izveštaja korisnika (Nordnet, stanje 25.11.2026, dva
+// Prefilled iz stvarnog izveštaja korisnika (Nordnet, stanje 11.12.2026, dva
 // računa) — samo početna tačka, korisnik može dodati/ukloniti/izmeniti pozicije.
-// Promene pozicija od prethodnog izveštaja (14.11.2026): Aker dokupljen
-// (15 → 23 akcije), SpareBank 1 Nord-Norge prodat u celini (50 akcija), mali
-// dokupi u fondovima KLP Asia (5,89 → 6,04) i KLP Global (2,33 → 2,44). Ostale
-// razlike u vrednosti su samo pomeranje cena. Gotovina je zbir oba računa (ASK
-// 1 493,91 + Investeringskonto Zero 88,84).
+// Promene pozicija od prethodnog izveštaja (25.11.2026): Alphabet dokupljen
+// (4 → 8 akcija) i nova mala pozicija u fondu Nordnet Norge Indeks (4,18 udela).
+// Ostale razlike u vrednosti su samo pomeranje cena. Gotovina je zbir oba
+// računa (ASK 93,95 + Investeringskonto Zero 509,58).
 // Datum izveštaja iz kog potiču podrazumevane pozicije. Pregledač pamti
 // izmenjene pozicije; kad se ovaj datum promeni (novi izveštaj), sačuvane se
 // zamenjuju novim podrazumevanim, inače se ažuriranje nikad ne bi prikazalo.
-export const DEFAULT_HOLDINGS_VERSION = "2026-11-25";
+export const DEFAULT_HOLDINGS_VERSION = "2026-12-11";
 
 export const DEFAULT_HOLDINGS: PortfolioHolding[] = [
-  { id: "aker", ticker: "AKER.OL", name: "Aker", category: "akcija", shares: 23, currency: "NOK", marketValueNok: 23690.0 },
-  { id: "eqnr", ticker: "EQNR.OL", name: "Equinor", category: "akcija", shares: 46, currency: "NOK", marketValueNok: 17691.6 },
-  { id: "var", ticker: "VAR.OL", name: "Vår Energi", category: "akcija", shares: 200, currency: "NOK", marketValueNok: 8698.0 },
-  { id: "klp-asia", ticker: null, name: "KLP AksjeAsia Indeks N", category: "fond", shares: 6.04, currency: "NOK", marketValueNok: 9752.18, region: "Azija (razvijena tržišta)" },
-  { id: "nn-em", ticker: null, name: "Nordnet Emerging Markets Indeks", category: "fond", shares: 129.52, currency: "NOK", marketValueNok: 18796.6, region: "Tržišta u razvoju" },
-  { id: "googl", ticker: "GOOGL", name: "Alphabet A", category: "akcija", shares: 4, currency: "USD", marketValueNok: 10766.96 },
-  { id: "amzn", ticker: "AMZN", name: "Amazon.com", category: "akcija", shares: 8, currency: "USD", marketValueNok: 19273.29 },
-  { id: "axp", ticker: "AXP", name: "American Express", category: "akcija", shares: 5, currency: "USD", marketValueNok: 15394.96 },
-  { id: "ko", ticker: "KO", name: "Coca-Cola", category: "akcija", shares: 18, currency: "USD", marketValueNok: 17313.67 },
-  { id: "invea", ticker: "INVE-A.ST", name: "Investor A", category: "akcija", shares: 18, currency: "SEK", marketValueNok: 6987.71 },
-  { id: "ma", ticker: "MA", name: "Mastercard", category: "akcija", shares: 3, currency: "USD", marketValueNok: 19514.47 },
-  { id: "mrk", ticker: "MRK", name: "Merck & Co", category: "akcija", shares: 14, currency: "USD", marketValueNok: 19358.25 },
-  { id: "meta", ticker: "META", name: "Meta Platforms A", category: "akcija", shares: 3, currency: "USD", marketValueNok: 18033.67 },
-  { id: "msft", ticker: "MSFT", name: "Microsoft", category: "akcija", shares: 10, currency: "USD", marketValueNok: 48288.68 },
-  { id: "nvda", ticker: "NVDA", name: "NVIDIA", category: "akcija", shares: 14, currency: "USD", marketValueNok: 20601.51 },
-  { id: "tsm", ticker: "TSM", name: "Taiwan Semiconductor ADR", category: "akcija", shares: 3, currency: "USD", marketValueNok: 10122.56 },
-  { id: "v", ticker: "V", name: "Visa", category: "akcija", shares: 5, currency: "USD", marketValueNok: 20914.45 },
-  { id: "klp-global", ticker: null, name: "KLP AksjeGlobal Indeks N", category: "fond", shares: 2.44, currency: "NOK", marketValueNok: 4491.95, region: "Globalno (razvijena tržišta)" },
-  { id: "cash", ticker: null, name: "Gotovina", category: "gotovina", shares: 0, currency: "NOK", marketValueNok: 1582.75, region: "—" },
+  { id: "aker", ticker: "AKER.OL", name: "Aker", category: "akcija", shares: 23, currency: "NOK", marketValueNok: 21597.0 },
+  { id: "eqnr", ticker: "EQNR.OL", name: "Equinor", category: "akcija", shares: 46, currency: "NOK", marketValueNok: 16845.2 },
+  { id: "var", ticker: "VAR.OL", name: "Vår Energi", category: "akcija", shares: 200, currency: "NOK", marketValueNok: 8418.0 },
+  { id: "klp-asia", ticker: null, name: "KLP AksjeAsia Indeks N", category: "fond", shares: 6.04, currency: "NOK", marketValueNok: 10066.91, region: "Azija (razvijena tržišta)" },
+  { id: "nn-em", ticker: null, name: "Nordnet Emerging Markets Indeks", category: "fond", shares: 129.52, currency: "NOK", marketValueNok: 19912.0, region: "Tržišta u razvoju" },
+  { id: "googl", ticker: "GOOGL", name: "Alphabet A", category: "akcija", shares: 8, currency: "USD", marketValueNok: 21321.15 },
+  { id: "amzn", ticker: "AMZN", name: "Amazon.com", category: "akcija", shares: 8, currency: "USD", marketValueNok: 20015.79 },
+  { id: "axp", ticker: "AXP", name: "American Express", category: "akcija", shares: 5, currency: "USD", marketValueNok: 14895.46 },
+  { id: "ko", ticker: "KO", name: "Coca-Cola", category: "akcija", shares: 18, currency: "USD", marketValueNok: 16805.12 },
+  { id: "invea", ticker: "INVE-A.ST", name: "Investor A", category: "akcija", shares: 18, currency: "SEK", marketValueNok: 6871.26 },
+  { id: "ma", ticker: "MA", name: "Mastercard", category: "akcija", shares: 3, currency: "USD", marketValueNok: 19667.54 },
+  { id: "mrk", ticker: "MRK", name: "Merck & Co", category: "akcija", shares: 14, currency: "USD", marketValueNok: 19314.53 },
+  { id: "meta", ticker: "META", name: "Meta Platforms A", category: "akcija", shares: 3, currency: "USD", marketValueNok: 20441.06 },
+  { id: "msft", ticker: "MSFT", name: "Microsoft", category: "akcija", shares: 10, currency: "USD", marketValueNok: 43608.82 },
+  { id: "nvda", ticker: "NVDA", name: "NVIDIA", category: "akcija", shares: 14, currency: "USD", marketValueNok: 17699.09 },
+  { id: "tsm", ticker: "TSM", name: "Taiwan Semiconductor ADR", category: "akcija", shares: 3, currency: "USD", marketValueNok: 9842.84 },
+  { id: "v", ticker: "V", name: "Visa", category: "akcija", shares: 5, currency: "USD", marketValueNok: 21283.48 },
+  { id: "nn-norge", ticker: null, name: "Nordnet Norge Indeks", category: "fond", shares: 4.18, currency: "NOK", marketValueNok: 1473.55, region: "Norveška (domaće akcije)" },
+  { id: "klp-global", ticker: null, name: "KLP AksjeGlobal Indeks N", category: "fond", shares: 2.44, currency: "NOK", marketValueNok: 4490.92, region: "Globalno (razvijena tržišta)" },
+  { id: "cash", ticker: null, name: "Gotovina", category: "gotovina", shares: 0, currency: "NOK", marketValueNok: 603.53, region: "—" },
 ];
 
 export function totalValueNok(holdings: PortfolioHolding[]): number {
