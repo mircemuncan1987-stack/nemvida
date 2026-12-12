@@ -31,7 +31,7 @@
 // gubitak patenta) ne može se ublažiti diversifikacijom unutar iste akcije,
 // dok je beta neravnoteža blaža i lakše se ispravlja tokom vremena.
 //
-// Predlog dokupovanja je uvek SAMO među pozicijama koje korisnik VEĆ
+// Predlog dokupa je uvek SAMO među pozicijama koje korisnik VEĆ
 // poseduje. IZLOŽENOST (trenutni udeo pozicije) je PRIMARNI kriterijum
 // rangiranja predloga, ne samo tvrda granica od 20% — bez ovoga bi se mogla
 // predložiti pozicija koja je, recimo, već DRUGA najveća u portfelju (ispod
@@ -43,7 +43,7 @@
 // (20%), čak ni kad bi to ispravilo betu.
 
 export type RiskTier = "zaštitna" | "neutralna" | "rastuća";
-export type BuyVerdict = "Atraktivno za dokupovanje" | "Fer vrednovano" | "Skupo" | "Nedovoljno podataka" | null;
+export type BuyVerdict = "Atraktivno za dokup" | "Fer vrednovano" | "Skupo" | "Nedovoljno podataka" | null;
 
 export interface BalanceInputPosition {
   id: string;
@@ -112,7 +112,7 @@ function classifyTier(resolvedBeta: number): RiskTier {
 // favorizuje pozicije koje su i cenovno atraktivne, ne samo da imaju
 // odgovarajuću betu/udeo.
 function verdictRank(v: BuyVerdict): number {
-  if (v === "Atraktivno za dokupovanje") return 0;
+  if (v === "Atraktivno za dokup") return 0;
   if (v === "Fer vrednovano") return 1;
   if (v === "Nedovoljno podataka") return 2;
   return 3; // "Skupo"
@@ -192,7 +192,7 @@ export function analyzePortfolioBalance(positions: BalanceInputPosition[]): Port
         weight: r.normWeight,
         resolvedBeta: r.resolvedBeta,
         buyVerdict: r.position.buyVerdict,
-        reason: `Trenutno čini samo ${(r.normWeight * 100).toFixed(1)}% portfelja — dokupovanjem ovde razblažuješ izloženost ${concentratedNames} umesto da je dodatno povećavaš.`,
+        reason: `Trenutno čini samo ${(r.normWeight * 100).toFixed(1)}% portfelja — dokupom ovde razblažuješ izloženost ${concentratedNames} umesto da je dodatno povećavaš.`,
       }));
   } else {
     const targetTier: RiskTier | null =
@@ -235,8 +235,8 @@ export function analyzePortfolioBalance(positions: BalanceInputPosition[]): Port
             buyVerdict: r.position.buyVerdict,
             reason:
               (targetTier === "zaštitna"
-                ? `Beta ${r.resolvedBeta.toFixed(2)} — dokupovanjem povlači ukupnu betu portfelja naniže, ka cilju ${TARGET_BETA_RANGE[0].toFixed(1)}–${TARGET_BETA_RANGE[1].toFixed(1)}.`
-                : `Beta ${r.resolvedBeta.toFixed(2)} — dokupovanjem povlači ukupnu betu portfelja naviše, ka cilju ${TARGET_BETA_RANGE[0].toFixed(1)}–${TARGET_BETA_RANGE[1].toFixed(1)}.`) + concentrationNote,
+                ? `Beta ${r.resolvedBeta.toFixed(2)} — dokupom povlači ukupnu betu portfelja naniže, ka cilju ${TARGET_BETA_RANGE[0].toFixed(1)}–${TARGET_BETA_RANGE[1].toFixed(1)}.`
+                : `Beta ${r.resolvedBeta.toFixed(2)} — dokupom povlači ukupnu betu portfelja naviše, ka cilju ${TARGET_BETA_RANGE[0].toFixed(1)}–${TARGET_BETA_RANGE[1].toFixed(1)}.`) + concentrationNote,
           };
         });
     }

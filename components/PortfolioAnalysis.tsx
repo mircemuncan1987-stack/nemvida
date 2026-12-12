@@ -32,7 +32,7 @@ import { analyzePortfolioBalance, type BalanceInputPosition } from "@/lib/portfo
 const STORAGE_KEY = "nemvida_portfolio_v1";
 const VERSION_KEY = "nemvida_portfolio_version";
 const VERDICT_RANK: Record<BuyCandidateResult["verdict"], number> = {
-  "Atraktivno za dokupovanje": 0,
+  "Atraktivno za dokup": 0,
   "Fer vrednovano": 1,
   Skupo: 2,
   "Nedovoljno podataka": 3,
@@ -206,7 +206,7 @@ export default function PortfolioAnalysis() {
 
   const hasResults = results.size > 0;
 
-  // Preporuka za dokupovanje — nova, samostalna valuacija (lib/buyAttractiveness.ts),
+  // Preporuka za dokup — nova, samostalna valuacija (lib/buyAttractiveness.ts),
   // odvojena od sveobuhvatnog modela gore; rangira SAMO pozicije koje već
   // postoje u portfelju, uzimajući u obzir sektor (preko sektorske medijane
   // P/E), ključne multiplikatore i procenu rasta.
@@ -242,7 +242,7 @@ export default function PortfolioAnalysis() {
 
   // Balans portfelja (rast naspram zaštite) — lib/portfolioBalance.ts.
   // Koristi istu rezoluciju bete kao stres-test (gotovina=0, fond=1, akcija
-  // = stvarna beta), i buyVerdict iz preporuke za dokupovanje iznad kao
+  // = stvarna beta), i buyVerdict iz preporuke za dokup iznad kao
   // tie-breaker za predloge (ne gura dokup nečega skupog samo zato što mu
   // beta odgovara cilju).
   const portfolioBalance = useMemo(() => {
@@ -587,7 +587,7 @@ export default function PortfolioAnalysis() {
           </Section>
 
           {buyRecommendation && (
-            <Section title="Preporuka za dokupovanje ovog meseca">
+            <Section title="Preporuka za dokup ovog meseca">
               <div
                 className={`inline-block mb-3 px-3 py-1 rounded-full text-xs font-bold ${
                   buyRecommendation.verdict === "Postoji atraktivna prilika"
@@ -604,7 +604,7 @@ export default function PortfolioAnalysis() {
               {buyRecommendation.topPick && (
                 <div className="mb-4 p-3 rounded border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20">
                   <div className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
-                    Najatraktivnije za dokupovanje: {buyRecommendation.topPick.name}
+                    Najatraktivnije za dokup: {buyRecommendation.topPick.name}
                     {buyRecommendation.topPick.sector ? ` (${buyRecommendation.topPick.sector})` : ""}
                   </div>
                   <div className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
@@ -634,7 +634,7 @@ export default function PortfolioAnalysis() {
                           : tone === "neutralno"
                             ? "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20"
                             : "text-zinc-400 bg-zinc-50 dark:bg-zinc-800/40";
-                    const verdictTone = cand.verdict === "Atraktivno za dokupovanje" ? "povoljno" : cand.verdict === "Skupo" ? "skupo" : cand.verdict === "Fer vrednovano" ? "neutralno" : "nepoznato";
+                    const verdictTone = cand.verdict === "Atraktivno za dokup" ? "povoljno" : cand.verdict === "Skupo" ? "skupo" : cand.verdict === "Fer vrednovano" ? "neutralno" : "nepoznato";
                     const isTop = cand.ticker === buyRecommendation.topPick?.ticker;
                     return (
                       <div
@@ -770,7 +770,7 @@ export default function PortfolioAnalysis() {
                 Dva ravnopravna kriterijuma balansa: (1) rizik, meren preko bete (gotovina=0, fond=1, akcija=stvarna beta, isti princip kao
                 stres-test iznad) — zaštitna pozicija beta ispod 0,8, rastuća/ciklična iznad 1,15, ciljni raspon bete portfelja 0,9–1,1; (2)
                 koncentracija — preko 20% portfelja u jednoj poziciji je ozbiljan rizik bez obzira na betu (isti prag kao &ldquo;Koncentracija i
-                diverzifikacija&rdquo; sekcija), i uvek se tretira kao prioritetniji problem od neravnoteže bete. Predlozi dokupovanja biraju SAMO
+                diverzifikacija&rdquo; sekcija), i uvek se tretira kao prioritetniji problem od neravnoteže bete. Predlozi dokupa biraju SAMO
                 među pozicijama koje već poseduješ, nikad nešto što je već preko 20%. Trenutni udeo pozicije je PRIMARNI kriterijum ranga (najmanje
                 zastupljene prve) — da se ne bi predložila pozicija koja je, iako ispod 20%, već jedna od najvećih u portfelju. Cena (iz sekcije
                 iznad) je tek tie-breaker između pozicija sa sličnim udelom — ne predlaže kupovinu novih, neposedovanih akcija.

@@ -21,7 +21,7 @@
 //    rekordnih nivoa, ne zato što je akcija stvarno povoljna. Zato se
 //    posebno proverava da li je cena blizu višegodišnjeg maksimuma, i ako je
 //    sektor ciklično osetljiv, pozicija NE MOŽE biti "Atraktivno za
-//    dokupovanje" bez obzira na ostale multiplikatore.
+//    dokup" bez obzira na ostale multiplikatore.
 //
 // 2. NAV ZA HOLDING KOMPANIJE (scoreNavDiscount) — za Aker ASA i Investor AB,
 //    P/E, PEG i EV/EBITDA NISU merodavni, jer je njihova "zarada" uglavnom
@@ -77,7 +77,7 @@ export interface BuyCandidateResult {
   cheapnessScore: number | null; // -1..+1, prosek dostupnih valuacionih komponenti
   growthScore: number | null; // -1..+1
   combinedScore: number | null; // -1..+1, cheapness*0.6 + growth*0.4
-  verdict: "Atraktivno za dokupovanje" | "Fer vrednovano" | "Skupo" | "Nedovoljno podataka";
+  verdict: "Atraktivno za dokup" | "Fer vrednovano" | "Skupo" | "Nedovoljno podataka";
   dataCoverage: number; // broj dostupnih valuacionih komponenti, za prikaz pouzdanosti
 }
 
@@ -268,8 +268,8 @@ function buildPricingNarrative(isHoldco: boolean, components: BuyComponent[], cy
 }
 
 function buildConclusionNarrative(name: string, verdict: BuyCandidateResult["verdict"], cyclicalWarning: boolean): string {
-  if (verdict === "Atraktivno za dokupovanje") {
-    return `${name} je ovde ocenjen kao atraktivan za dokupovanje — cena i potencijal rasta su trenutno povoljniji nego kod ostalih pozicija u portfelju.`;
+  if (verdict === "Atraktivno za dokup") {
+    return `${name} je ovde ocenjen kao atraktivan za dokup — cena i potencijal rasta su trenutno povoljniji nego kod ostalih pozicija u portfelju.`;
   }
   if (verdict === "Skupo") {
     return cyclicalWarning
@@ -336,7 +336,7 @@ export function evaluateBuyCandidate(input: BuyCandidateInput): BuyCandidateResu
   if (dataCoverage < 1 || combinedScore == null) {
     verdict = "Nedovoljno podataka";
   } else if (combinedScore >= 0.35) {
-    verdict = "Atraktivno za dokupovanje";
+    verdict = "Atraktivno za dokup";
   } else if (combinedScore < -0.15) {
     verdict = "Skupo";
   } else {
@@ -345,11 +345,11 @@ export function evaluateBuyCandidate(input: BuyCandidateInput): BuyCandidateResu
 
   // Ciklični rizik je samo upozorenje, ne nagrada — ako je cena blizu
   // višegodišnjeg maksimuma u ciklično osetljivom sektoru, pozicija ne može
-  // biti "atraktivna za dokupovanje" bez obzira na ostale multiplikatore
+  // biti "atraktivna za dokup" bez obzira na ostale multiplikatore
   // (konkretan primer koji je doveo do ovog pravila: Vår Energi — nizak P/E
   // dok su cene nafte i akcije blizu rekordnih nivoa).
   let cyclicalWarning = false;
-  if (cyclicalComponent?.tone === "skupo" && verdict === "Atraktivno za dokupovanje") {
+  if (cyclicalComponent?.tone === "skupo" && verdict === "Atraktivno za dokup") {
     verdict = "Fer vrednovano";
     cyclicalWarning = true;
   }
@@ -394,7 +394,7 @@ export function buildBuyRecommendation(candidates: BuyCandidateInput[]): BuyReco
   }
 
   const best = ranked[0];
-  if (best.verdict === "Atraktivno za dokupovanje") {
+  if (best.verdict === "Atraktivno za dokup") {
     return {
       verdict: "Postoji atraktivna prilika",
       topPick: best,
@@ -407,6 +407,6 @@ export function buildBuyRecommendation(candidates: BuyCandidateInput[]): BuyReco
     verdict: "Sve pozicije su trenutno skupe ili fer vrednovane — razmisli o čekanju",
     topPick: null,
     ranked: evaluated,
-    note: `Ni jedna pozicija trenutno ne ispunjava prag za "atraktivno za dokupovanje" (najbolja je ${best.name}, ocena ${best.verdict.toLowerCase()}) — razmisli da sveži kapital ovog meseca ostane u gotovini/fondu dok se cene ne povoljnije poravnaju, umesto da se dokupuje po trenutnim cenama.`,
+    note: `Ni jedna pozicija trenutno ne ispunjava prag za "atraktivno za dokup" (najbolja je ${best.name}, ocena ${best.verdict.toLowerCase()}) — razmisli da sveži kapital ovog meseca ostane u gotovini/fondu dok se cene ne povoljnije poravnaju, umesto da se dokupuje po trenutnim cenama.`,
   };
 }
