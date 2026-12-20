@@ -283,7 +283,7 @@ function weekOld(items: FeedItem[]): FeedItem[] {
   return items.filter((i) => new Date(i.isoDate).getTime() >= weekAgo);
 }
 
-export async function callClaude<T>(system: string, schema: object, effort: "low" | "medium", userContent: string): Promise<T> {
+export async function callClaude<T>(system: string, schema: object, effort: "low" | "medium" | "high", userContent: string): Promise<T> {
   const client = new Anthropic({ apiKey: resolveApiKey() ?? undefined });
   const response = await client.beta.messages.create({
     model: MODEL,

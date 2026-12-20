@@ -27,6 +27,7 @@ import {
   type PortfolioHolding,
 } from "@/lib/portfolio";
 import { buildBuyRecommendation, type BuyCandidateInput, type BuyCandidateResult } from "@/lib/buyAttractiveness";
+import ContextualBuy from "@/components/ContextualBuy";
 import { analyzePortfolioBalance, type BalanceInputPosition } from "@/lib/portfolioBalance";
 
 const STORAGE_KEY = "nemvida_portfolio_v1";
@@ -680,6 +681,18 @@ export default function PortfolioAnalysis() {
               <p className="text-[11px] text-zinc-400 mt-3 italic">
                 Nova, samostalna valuacija (odvojena od sveobuhvatnog modela gore) napravljena samo za poređenje POZICIJA KOJE VEĆ POSEDUJEŠ — standardno P/E naspram sektorske medijane, PEG, EV/EBITDA i FCF prinos, uz dve korekcije: (1) kod sektora čija je zarada vezana za cenu robe (energetika, sirovine), cena blizu višegodišnjeg maksimuma sprečava ocenu &ldquo;atraktivno&rdquo; bez obzira na nizak trailing P/E — da se ne bi niska zarada na vrhu ciklusa pogrešno protumačila kao jeftina akcija; (2) za holding kompanije (Aker, Investor) umesto P/E koristi se diskont/premija na poslednju ručno uneti NAV po akciji (izvor i datum su deo podatka u lib/buyAttractiveness.ts), jer standardni multiplikatori za njih nisu merodavni. Sve se kombinuje sa procenom rasta (analitičarska 5G procena ili rast prihoda) po fiksnim pragovima. Ne uzima u obzir trenutnu težinu pozicije u portfelju niti kvalitet kompanije — to je već pokriveno sekcijama iznad.
               </p>
+            </Section>
+          )}
+
+          {buyRecommendation && portfolioBalance && (
+            <Section title="Preporuka za dokup sa tržišnim kontekstom (AI)">
+              <ContextualBuy
+                candidates={buyRecommendation.ranked}
+                positions={portfolioBalance.classifiedPositions}
+                portfolioBeta={portfolioBalance.portfolioBeta}
+                concentrated={portfolioBalance.concentratedPositions}
+                holdings={holdings}
+              />
             </Section>
           )}
 
