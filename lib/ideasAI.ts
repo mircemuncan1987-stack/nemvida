@@ -19,7 +19,7 @@ export interface IdeaCandidate {
   currency: string;
   marketCapB: number | null; // milijarde u valuti kotiranja
   compositeScore: number | null; // 1-5
-  modelVerdict: string; // Kupovina / Čekaj — preskupo / Držanje / Izbegavanje / Nedovoljno podataka
+  modelVerdict: string; // Kupovina / Čekaj — preskupo / Držanje / Preskoči — rast izostaje / Nedovoljno podataka
   fundamentalsRating: string;
   redFlagCount: number;
   moatScore: number | null; // 1-10 (pravilima iz marži i prinosa na kapital)
@@ -197,9 +197,9 @@ ${req.candidates.map((c, i) => candidateText(c, cFeeds[i])).join("\n\n")}`;
       if (c.compositeScore == null || c.compositeScore < 3) {
         verdict = "Na listi za praćenje";
         note = `kompozitni skor modela je ${c.compositeScore == null ? "nepoznat" : c.compositeScore.toFixed(1)} (ispod 3,0)`;
-      } else if (c.modelVerdict === "Izbegavanje" || c.redFlagCount >= 3) {
+      } else if (c.modelVerdict.startsWith("Preskoči") || c.redFlagCount >= 3) {
         verdict = "Na listi za praćenje";
-        note = c.modelVerdict === "Izbegavanje" ? "model preporučuje izbegavanje" : `${c.redFlagCount} crvenih zastavica u modelu`;
+        note = c.modelVerdict.startsWith("Preskoči") ? "model ocenjuje da rast izostaje (procenjen rast 0% ili manje)" : `${c.redFlagCount} crvenih zastavica u modelu`;
       } else if (c.modelVerdict === "Čekaj — preskupo") {
         verdict = "Na listi za praćenje";
         note = "model ocenjuje da je cena trenutno previsoka (Čekaj — preskupo)";

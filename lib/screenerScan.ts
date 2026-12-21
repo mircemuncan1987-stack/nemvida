@@ -29,7 +29,7 @@ import { describeFundamentalsRating, significantRedFlagCount, type FundamentalsR
 import { fetchPriceHistory, fetchSpyHistory, fetchStockAnalysisFcf } from "@/lib/clientData";
 
 // v11: dodata polja za AI predloge (moat, P/E, PEG, rast, cilj analitičara...).
-export const SCREENER_CACHE_VERSION = "v11";
+export const SCREENER_CACHE_VERSION = "v12";
 export const screenerCacheKey = (idx: string) => `nemvida_screener_${SCREENER_CACHE_VERSION}_${idx}`;
 export const SCREENER_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 

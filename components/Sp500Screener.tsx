@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { VERDICT_EXPLANATION } from "@/lib/model";
 import { BENCHMARK_HORIZONS, INDEXES, SCREENER_CACHE_TTL_MS, fetchAndScore, screenerCacheKey, type IndexKey, type Row } from "@/lib/screenerScan";
 
 const CONCURRENCY = 6;
@@ -52,7 +53,7 @@ const VERDICT_ORDER: Record<string, number> = {
   "Kupovina": 0,
   "Čekaj — preskupo": 1,
   "Držanje": 2,
-  "Izbegavanje": 3,
+  "Preskoči — rast izostaje": 3,
   "Nedovoljno podataka": 4,
   "—": 5,
 };
@@ -309,10 +310,11 @@ function ScreenerTable({ rows }: { rows: Row[] }) {
               {r.compositeScore != null ? `${r.compositeScore.toFixed(1)}/5` : "—"}
             </td>
             <td
+              title={VERDICT_EXPLANATION[r.verdictLabel]}
               className={`py-2 px-3 border-b border-zinc-200 dark:border-zinc-800 text-xs font-medium ${
                 r.verdictLabel === "Kupovina"
                   ? "text-emerald-600 dark:text-emerald-400"
-                  : r.verdictLabel === "Izbegavanje"
+                  : r.verdictLabel === "Preskoči — rast izostaje"
                     ? "text-red-600 dark:text-red-400"
                     : r.verdictLabel === "Čekaj — preskupo"
                       ? "text-amber-600 dark:text-amber-400"

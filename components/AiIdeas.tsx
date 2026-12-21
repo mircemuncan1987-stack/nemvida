@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { GLOBAL_BRANDS } from "@/lib/globalBrands";
+import { VERDICT_EXPLANATION } from "@/lib/model";
 import { fetchAndScore, type Row } from "@/lib/screenerScan";
 import { DEFAULT_HOLDINGS, DEFAULT_HOLDINGS_VERSION, totalValueNok, type PortfolioHolding } from "@/lib/portfolio";
 import type { IdeaCandidate, IdeaPick, IdeaVerdict, IdeasOutcome } from "@/lib/ideasAI";
@@ -11,7 +12,7 @@ import type { IdeaCandidate, IdeaPick, IdeaVerdict, IdeasOutcome } from "@/lib/i
 // sa stanjem tržišta, vestima i sastavom portfolija u rangiran predlog.
 
 const CONCURRENCY = 6;
-const SCAN_KEY = "nemvida_ideas_scan_v1";
+const SCAN_KEY = "nemvida_ideas_scan_v2";
 const AI_KEY = "nemvida_ideas_ai_v1";
 const TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_CANDIDATES = 14;
@@ -48,7 +49,7 @@ const pct = (x: number | null | undefined, d = 1) => (x == null ? "—" : `${(x 
 const num = (x: number | null | undefined, d = 1) => (x == null ? "—" : x.toFixed(d));
 
 function pickCandidates(rows: Row[]): Row[] {
-  const valid = rows.filter((r) => !r.error && r.compositeScore != null && r.verdictLabel !== "Izbegavanje");
+  const valid = rows.filter((r) => !r.error && r.compositeScore != null && r.verdictLabel !== "Preskoči — rast izostaje" && r.verdictLabel !== "Izbegavanje");
   valid.sort((a, b) => (b.compositeScore ?? 0) - (a.compositeScore ?? 0));
   const groupOf = new Map(GLOBAL_BRANDS.map((b) => [b.ticker, b.group]));
   const count = new Map<string, number>();
@@ -217,7 +218,7 @@ export default function AiIdeas() {
                   <tr key={r.ticker} className="border-t border-zinc-100 dark:border-zinc-800">
                     <td className="py-1.5 pr-2"><a href={`/pregled?ticker=${r.ticker}`} className="hover:underline font-medium">{GLOBAL_BRANDS.find((b) => b.ticker === r.ticker)?.name ?? r.companyName}</a> <span className="text-zinc-400">{r.ticker}</span></td>
                     <td className="pr-2 tabular-nums font-semibold">{num(r.compositeScore)}</td>
-                    <td className="pr-2">{r.verdictLabel}</td>
+                    <td className="pr-2" title={VERDICT_EXPLANATION[r.verdictLabel]}>{r.verdictLabel}</td>
                     <td className="pr-2 tabular-nums">{r.moatScore != null ? `${r.moatScore}/10` : "—"}</td>
                     <td className="pr-2 tabular-nums">{pct(r.revenueGrowth)}</td>
                     <td className="pr-2 tabular-nums">{num(r.peRatio)}</td>
