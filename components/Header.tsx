@@ -11,9 +11,6 @@ export default function Header() {
           <Link href="/trziste" className="hover:text-blue-600 dark:hover:text-blue-400 whitespace-nowrap">
             Tržište
           </Link>
-          <Link href="/izvestaji" className="hover:text-blue-600 dark:hover:text-blue-400 whitespace-nowrap">
-            Izveštaji
-          </Link>
           <Link href="/pregled" className="hover:text-blue-600 dark:hover:text-blue-400 whitespace-nowrap">
             Pregled
           </Link>
