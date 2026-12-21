@@ -48,9 +48,36 @@ function loadHoldings(): PortfolioHolding[] {
 const pct = (x: number | null | undefined, d = 1) => (x == null ? "—" : `${(x * 100).toFixed(d)}%`);
 const num = (x: number | null | undefined, d = 1) => (x == null ? "—" : x.toFixed(d));
 
-function pickCandidates(rows: Row[]): Row[] {
-  const valid = rows.filter((r) => !r.error && r.compositeScore != null && r.verdictLabel !== "Preskoči — rast izostaje" && r.verdictLabel !== "Izbegavanje");
-  valid.sort((a, b) => (b.compositeScore ?? 0) - (a.compositeScore ?? 0));
+type Strictness = "strogo" | "blaze";
+
+// Kriterijumi za ulazak na listu kandidata (svi moraju biti ispunjeni).
+const CRITERIA: Record<Strictness, { composite: number; moat: number; growth: number; maxRedFlags: number; label: string }> = {
+  strogo: { composite: 4.0, moat: 7, growth: 0.08, maxRedFlags: 0, label: "kompozitni skor ≥ 4,0 · moat ≥ 7/10 · rast ≥ 8% godišnje (prihodi ili procena analitičara) · bez crvenih zastavica" },
+  blaze: { composite: 3.5, moat: 6, growth: 0.05, maxRedFlags: 1, label: "kompozitni skor ≥ 3,5 · moat ≥ 6/10 · rast ≥ 5% godišnje · najviše 1 crvena zastavica" },
+};
+
+const bestGrowth = (r: Row): number | null => {
+  const v = [r.revenueGrowth, r.analystLongTermGrowth].filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+  return v.length ? Math.max(...v) : null;
+};
+
+function passes(r: Row, k: Strictness): boolean {
+  const c = CRITERIA[k];
+  const g = bestGrowth(r);
+  return (
+    !r.error &&
+    r.compositeScore != null && r.compositeScore >= c.composite &&
+    r.moatScore != null && r.moatScore >= c.moat &&
+    g != null && g >= c.growth &&
+    r.redFlagCount <= c.maxRedFlags &&
+    !r.verdictLabel.startsWith("Preskoči") && r.verdictLabel !== "Izbegavanje" &&
+    r.fundamentalsRating !== "Slabi"
+  );
+}
+
+function pickCandidates(rows: Row[], k: Strictness): Row[] {
+  const valid = rows.filter((r) => passes(r, k));
+  valid.sort((a, b) => (b.compositeScore ?? 0) - (a.compositeScore ?? 0) || (b.moatScore ?? 0) - (a.moatScore ?? 0));
   const groupOf = new Map(GLOBAL_BRANDS.map((b) => [b.ticker, b.group]));
   const count = new Map<string, number>();
   const out: Row[] = [];
@@ -62,6 +89,20 @@ function pickCandidates(rows: Row[]): Row[] {
     if (out.length >= MAX_CANDIDATES) break;
   }
   return out;
+}
+
+// Zašto je kompanija prošla filter: najjači razlozi, sa brojevima.
+function reasons(r: Row): string {
+  const g = bestGrowth(r);
+  const parts: string[] = [];
+  if (r.moatScore != null) parts.push(`moat ${r.moatScore}/10`);
+  if (r.revenueGrowth != null) parts.push(`prihodi ${pct(r.revenueGrowth)}`);
+  if (r.analystLongTermGrowth != null) parts.push(`analitičari: rast ${pct(r.analystLongTermGrowth)}`);
+  else if (g != null && r.revenueGrowth == null) parts.push(`rast ${pct(g)}`);
+  if (r.fcfYield != null) parts.push(`FCF prinos ${pct(r.fcfYield)}`);
+  if (r.targetUpside != null) parts.push(`cilj analitičara ${r.targetUpside >= 0 ? "+" : ""}${pct(r.targetUpside, 0)}`);
+  if (r.fromHigh52w != null && r.fromHigh52w <= -0.1) parts.push(`${pct(Math.abs(r.fromHigh52w), 0)} ispod 52-ned. maksimuma`);
+  return parts.join(" · ");
 }
 
 const VERDICT_STYLE: Record<IdeaVerdict, string> = {
@@ -80,6 +121,7 @@ export default function AiIdeas() {
   const [ai, setAi] = useState<StoredAi | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [error, setError] = useState("");
+  const [strict, setStrict] = useState<Strictness>("strogo");
   const stopRef = useRef(false);
 
   // Sačuvano skeniranje i AI rezultat iz pregledača (učitava se posle prikaza, da se izbegne razlika servera i klijenta).
@@ -124,7 +166,9 @@ export default function AiIdeas() {
     }
   }
 
-  const candidates = pickCandidates(rows);
+  const candidates = pickCandidates(rows, strict);
+  const scannedOk = rows.filter((r) => !r.error).length;
+  const allSorted = [...rows].filter((r) => !r.error).sort((a, b) => (b.compositeScore ?? -1) - (a.compositeScore ?? -1));
 
   async function runAi() {
     setAiBusy(true);
@@ -204,30 +248,66 @@ export default function AiIdeas() {
         </div>
         {scanning && <div className="mt-3 h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden"><div className="h-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} /></div>}
 
-        {candidates.length > 0 && (
-          <div className="mt-4 overflow-x-auto">
-            <div className="text-xs font-semibold uppercase text-zinc-500 mb-1">Najbolji kandidati po modelu (idu u AI analizu)</div>
-            <table className="w-full text-xs border-collapse">
-              <thead>
-                <tr className="text-left text-zinc-500 uppercase">
-                  <th className="py-1 pr-2">Kompanija</th><th className="pr-2">Skor</th><th className="pr-2">Sud modela</th><th className="pr-2">Moat</th><th className="pr-2">Rast prihoda</th><th className="pr-2">P/E</th><th className="pr-2">FCF prinos</th><th className="pr-2">Cilj analitičara</th>
-                </tr>
-              </thead>
-              <tbody>
-                {candidates.map((r) => (
-                  <tr key={r.ticker} className="border-t border-zinc-100 dark:border-zinc-800">
-                    <td className="py-1.5 pr-2"><a href={`/pregled?ticker=${r.ticker}`} className="hover:underline font-medium">{GLOBAL_BRANDS.find((b) => b.ticker === r.ticker)?.name ?? r.companyName}</a> <span className="text-zinc-400">{r.ticker}</span></td>
-                    <td className="pr-2 tabular-nums font-semibold">{num(r.compositeScore)}</td>
-                    <td className="pr-2" title={VERDICT_EXPLANATION[r.verdictLabel]}>{r.verdictLabel}</td>
-                    <td className="pr-2 tabular-nums">{r.moatScore != null ? `${r.moatScore}/10` : "—"}</td>
-                    <td className="pr-2 tabular-nums">{pct(r.revenueGrowth)}</td>
-                    <td className="pr-2 tabular-nums">{num(r.peRatio)}</td>
-                    <td className="pr-2 tabular-nums">{pct(r.fcfYield)}</td>
-                    <td className="pr-2 tabular-nums">{pct(r.targetUpside)}</td>
-                  </tr>
+        {scannedOk > 0 && (
+          <div className="mt-4">
+            <div className="flex flex-wrap items-center gap-3 mb-1">
+              <div className="text-xs font-semibold uppercase text-zinc-500">Kandidati koji prolaze filter (idu u AI analizu)</div>
+              <div className="flex gap-1 rounded-md border border-zinc-300 dark:border-zinc-700 p-0.5 text-xs">
+                {(["strogo", "blaze"] as Strictness[]).map((k) => (
+                  <button key={k} onClick={() => setStrict(k)} className={`px-2 py-0.5 rounded ${strict === k ? "bg-blue-600 text-white" : "text-zinc-600 dark:text-zinc-300"}`}>{k === "strogo" ? "Strogi filter" : "Blaži filter"}</button>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            </div>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-2">
+              Od {scannedOk} skeniranih brendova filter prolazi <b>{candidates.length}</b>. Uslovi: {CRITERIA[strict].label}.
+              {candidates.length < 5 && strict === "strogo" ? " Malo ih je jer je filter strog — pokušaj „Blaži filter“ ako želiš širi izbor." : ""}
+            </p>
+            {candidates.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs border-collapse">
+                  <thead>
+                    <tr className="text-left text-zinc-500 uppercase">
+                      <th className="py-1 pr-2">Kompanija</th><th className="pr-2">Skor</th><th className="pr-2">Sud modela</th><th className="pr-2">Zašto je na listi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {candidates.map((r) => (
+                      <tr key={r.ticker} className="border-t border-zinc-100 dark:border-zinc-800 align-top">
+                        <td className="py-1.5 pr-2 whitespace-nowrap"><a href={`/pregled?ticker=${r.ticker}`} className="hover:underline font-medium">{GLOBAL_BRANDS.find((b) => b.ticker === r.ticker)?.name ?? r.companyName}</a> <span className="text-zinc-400">{r.ticker}</span></td>
+                        <td className="pr-2 tabular-nums font-semibold">{num(r.compositeScore)}</td>
+                        <td className="pr-2" title={VERDICT_EXPLANATION[r.verdictLabel]}>{r.verdictLabel}</td>
+                        <td className="pr-2 text-zinc-600 dark:text-zinc-300">{reasons(r)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <details className="mt-3">
+              <summary className="cursor-pointer text-xs text-blue-600 dark:text-blue-400">Prikaži sve skenirane brendove ({scannedOk}) sa skorovima</summary>
+              <div className="overflow-x-auto mt-2">
+                <table className="w-full text-xs border-collapse">
+                  <thead>
+                    <tr className="text-left text-zinc-500 uppercase">
+                      <th className="py-1 pr-2">Kompanija</th><th className="pr-2">Skor</th><th className="pr-2">Moat</th><th className="pr-2">Rast</th><th className="pr-2">Zastavice</th><th className="pr-2">Sud modela</th><th className="pr-2">Prolazi?</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {allSorted.map((r) => (
+                      <tr key={r.ticker} className="border-t border-zinc-100 dark:border-zinc-800">
+                        <td className="py-1 pr-2">{GLOBAL_BRANDS.find((b) => b.ticker === r.ticker)?.name ?? r.companyName} <span className="text-zinc-400">{r.ticker}</span></td>
+                        <td className="pr-2 tabular-nums">{num(r.compositeScore)}</td>
+                        <td className="pr-2 tabular-nums">{r.moatScore != null ? `${r.moatScore}/10` : "—"}</td>
+                        <td className="pr-2 tabular-nums">{pct(bestGrowth(r))}</td>
+                        <td className="pr-2 tabular-nums">{r.redFlagCount}</td>
+                        <td className="pr-2">{r.verdictLabel}</td>
+                        <td className="pr-2">{passes(r, "strogo") ? "strogo ✓" : passes(r, "blaze") ? "blaže ✓" : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
           </div>
         )}
       </div>
@@ -241,7 +321,7 @@ export default function AiIdeas() {
             </p>
           </div>
           <button onClick={runAi} disabled={aiBusy || candidates.length === 0} className="px-3 py-1.5 rounded-md text-xs font-medium bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60">
-            {aiBusy ? "Claude analizira… (do par minuta)" : candidates.length === 0 ? "Prvo pokreni skeniranje" : ai ? "Osveži predlog (AI)" : "Predloži kompanije (AI)"}
+            {aiBusy ? "Claude analizira… (do par minuta)" : candidates.length === 0 ? (scannedOk > 0 ? "Nijedna kompanija ne prolazi filter" : "Prvo pokreni skeniranje") : ai ? "Osveži predlog (AI)" : "Predloži kompanije (AI)"}
           </button>
         </div>
         {error && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
