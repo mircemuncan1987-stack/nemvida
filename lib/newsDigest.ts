@@ -432,8 +432,12 @@ function describeRejectedKey(): string {
   } else if (key.length < 90) {
     parts.push(`Vrednost ima samo ${key.length} znakova, a ključ obično ima preko 100 — verovatno nije kopiran ceo.`);
   } else {
-    parts.push("Oblik vrednosti izgleda ispravno, pa je ključ verovatno obrisan ili pripada drugom nalogu: napravi novi ključ na console.anthropic.com i zameni vrednost.");
+    parts.push("Oblik vrednosti izgleda ispravno, pa je ključ verovatno obrisan, onemogućen ili pripada drugom nalogu.");
   }
+  // Otisak ključa (samo poslednja 4 znaka, kao što ih prikazuje i konzola) i identitet ove verzije sajta,
+  // da se vidi da li server uopšte koristi NOVI ključ i da li je ovo najnoviji deploy.
+  const tail = key.length >= 8 ? key.slice(-4) : "?";
+  parts.push(`Server koristi ključ dug ${key.length} znakova koji se završava na „${tail}“ (okruženje: ${process.env.VERCEL_ENV ?? "nepoznato"}, verzija sajta: ${process.env.VERCEL_URL ?? "nepoznato"}). Uporedi završetak sa novim ključem na console.anthropic.com (API keys) — ako se ne poklapa, server još koristi stari ključ.`);
   return parts.join(" ");
 }
 
