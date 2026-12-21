@@ -139,7 +139,7 @@ Pravila:
 
 const fmtPct = (x: number | null) => (x == null ? "n/a" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(2)}%`);
 
-async function marketLines(): Promise<string> {
+export async function marketLines(): Promise<string> {
   const quotes = await fetchAllQuotes();
   const byId = new Map(quotes.map((q) => [q.id, q]));
   const out: string[] = [];
@@ -162,7 +162,7 @@ async function marketLines(): Promise<string> {
   return out.join("\n\n");
 }
 
-const MARKET_QUERIES = [
+export const MARKET_QUERIES = [
   "stock market today",
   "Federal Reserve interest rates outlook",
   "inflation CPI report",
@@ -175,14 +175,14 @@ const MARKET_QUERIES = [
   "Stockholmsbörsen",
 ];
 
-function recent(items: FeedItem[], days: number): FeedItem[] {
+export function recent(items: FeedItem[], days: number): FeedItem[] {
   const cutoff = Date.now() - days * 86400_000;
   return items.filter((i) => new Date(i.isoDate).getTime() >= cutoff);
 }
 
-const fmtItem = (i: FeedItem) => `- ${i.isoDate.slice(0, 10)} (${i.source}) ${i.title}`;
+export const fmtItem = (i: FeedItem) => `- ${i.isoDate.slice(0, 10)} (${i.source}) ${i.title}`;
 
-async function companyNews(c: ContextCandidate): Promise<FeedItem[]> {
+export async function companyNews(c: { ticker: string; name: string }): Promise<FeedItem[]> {
   const q = `${c.name.replace(/\s+(ASA|AB|Inc\.?|Corp\.?)$/i, "")} stock`;
   const items = await fetchGoogleNewsFeed(q, c.ticker, c.name).catch(() => [] as FeedItem[]);
   return dedupeAndSort(recent(items, 21)).slice(0, 8);
