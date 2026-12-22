@@ -8,7 +8,7 @@
 
 import { unstable_cache } from "next/cache";
 import { callClaude, describeClaudeError, diagnoseMissingKey, resolveApiKey } from "@/lib/newsDigest";
-import { companyNews, fmtItem, marketLines, MARKET_QUERIES, recent } from "@/lib/contextualBuy";
+import { companyNews, fmtItem, marketLines, MARKET_QUERIES, recent } from "@/lib/marketContext";
 import { dedupeAndSort, fetchGoogleNewsFeed, type FeedItem } from "@/lib/rss";
 
 export interface IdeaCandidate {

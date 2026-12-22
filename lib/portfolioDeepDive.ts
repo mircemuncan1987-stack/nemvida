@@ -8,7 +8,7 @@
 // izmišlja brojeve: sve što navodi mora biti iz ulaza ili jasno označeno kao procena.
 
 import { callClaude, describeClaudeError, diagnoseMissingKey, resolveApiKey } from "@/lib/newsDigest";
-import { companyNews, fmtItem, marketLines, MARKET_QUERIES, recent } from "@/lib/contextualBuy";
+import { companyNews, fmtItem, marketLines, MARKET_QUERIES, recent } from "@/lib/marketContext";
 import { fetchUpstream } from "@/lib/yahooServer";
 import { dedupeAndSort, fetchGoogleNewsFeed, type FeedItem } from "@/lib/rss";
 
@@ -40,7 +40,7 @@ export interface DeepCompanyInput {
 
 export interface DeepPortfolioInput {
   totalBeta: number | null;
-  positions: { name: string; category: string; weightPct: number; region: string | null; stance2027?: string | null; headline?: string | null }[];
+  positions: { name: string; category: string; weightPct: number; region: string | null; stance2027?: string | null; headline?: string | null; action?: string | null }[];
 }
 
 export interface ScenarioOut {
@@ -48,6 +48,16 @@ export interface ScenarioOut {
   what: string;
   drivers: string;
   returnRange: string; // ilustrativan raspon ukupnog prinosa u 2027 sa pretpostavkama
+}
+
+export type PositionAction = "Dokupi postepeno" | "Zadrži" | "Zadrži, ne dokupljuj" | "Smanji";
+
+export interface PositionConclusion {
+  action: PositionAction;
+  llmAction: PositionAction; // šta je AI predložio pre primene pravila izloženosti
+  ruleNote: string | null;
+  reasoning: string;
+  sizingNote: string; // npr. okvirni ciljni udeo ili uslov za promenu
 }
 
 export interface DeepCompanyOut {
@@ -63,6 +73,7 @@ export interface DeepCompanyOut {
   catalysts: string[];
   risks: string[];
   stance2027: "pozitivan" | "neutralan" | "oprezan";
+  conclusion: PositionConclusion;
   confidence: "niska" | "umerena" | "visoka";
   monitor: string;
   priceFacts: string; // izračunate promene cene iz Yahoo-a (nije AI)
@@ -70,6 +81,7 @@ export interface DeepCompanyOut {
 
 export interface DeepPortfolioOut {
   summary: string;
+  overallConclusion: string;
   macroScenarios: { label: string; probability: "niska" | "umerena" | "visoka"; what: string; portfolioImpact: string }[];
   returnDrivers: string[];
   concentrationAndRisk: string;
@@ -103,7 +115,7 @@ const COMPANY_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["ticker", "headline", "currentSituation", "priceDrivers", "valuationView", "thesis2027", "bull", "base", "bear", "catalysts", "risks", "stance2027", "confidence", "monitor"],
+        required: ["ticker", "headline", "currentSituation", "priceDrivers", "valuationView", "thesis2027", "bull", "base", "bear", "catalysts", "risks", "stance2027", "conclusion", "confidence", "monitor"],
         properties: {
           ticker: { type: "string" },
           headline: { type: "string", description: "Jedna rečenica: glavna poruka o kompaniji danas." },
@@ -131,6 +143,17 @@ const COMPANY_SCHEMA = {
           catalysts: { type: "array", items: { type: "string" }, description: "2-4 događaja koji mogu pomeriti cenu (sa vremenom ako je poznato iz ulaza)." },
           risks: { type: "array", items: { type: "string" }, description: "2-4 konkretna rizika." },
           stance2027: { type: "string", enum: ["pozitivan", "neutralan", "oprezan"] },
+          conclusion: {
+            type: "object",
+            additionalProperties: false,
+            required: ["action", "reasoning", "sizingNote"],
+            description: "Zaključak o poziciji: šta u portfoliju raditi sa ovom pozicijom, na osnovu cele analize iznad i udela pozicije u portfoliju.",
+            properties: {
+              action: { type: "string", enum: ["Dokupi postepeno", "Zadrži", "Zadrži, ne dokupljuj", "Smanji"] },
+              reasoning: { type: "string", description: "3-5 rečenica: zašto baš ovo, spajanjem uzroka cene, valuacije, izgleda za 2027 i mesta pozicije u portfoliju (udeo, koncentracija)." },
+              sizingNote: { type: "string", description: "1-2 rečenice: okvirni ciljni udeo ili uslov pod kojim bi zaključak promenio (konkretan podatak ili događaj)." },
+            },
+          },
           confidence: PROB,
           monitor: { type: "string", description: "Jedna rečenica: koji podatak ili događaj najviše menja procenu." },
         },
@@ -142,9 +165,10 @@ const COMPANY_SCHEMA = {
 const PORTFOLIO_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["summary", "macroScenarios", "returnDrivers", "concentrationAndRisk", "fundsOutlook", "keyDates", "confidence"],
+  required: ["summary", "overallConclusion", "macroScenarios", "returnDrivers", "concentrationAndRisk", "fundsOutlook", "keyDates", "confidence"],
   properties: {
     summary: { type: "string", description: "4-6 rečenica: stručna procena kuda ide ovaj portfolio u 2027 i šta ga najviše određuje." },
+    overallConclusion: { type: "string", description: "4-6 rečenica: ukupni zaključak o portfoliju na osnovu zaključaka o pojedinačnim pozicijama — gde dodati, šta ne dirati, gde smanjiti, i redosled prioriteta; poštuj udele i koncentraciju." },
     macroScenarios: {
       type: "array",
       description: "Tačno tri makro scenarija za 2027 (osnovni, povoljan, nepovoljan) i šta bi svaki značio za OVAJ portfolio.",
@@ -176,13 +200,15 @@ const COMPANY_SYSTEM = `Ti si iskusan analitičar akcija koji piše detaljnu ana
 ${COMMON_RULES}
 - Objasni ZAŠTO je cena ovakva: poveži kretanje cene (1M, 3M, od početka godine, 1G, naspram S&P 500) sa uzrocima: rezultati, prognoze, kamate i makro, rotacija sektora, regulativa, valuacija, vesti. Ako je kompanija pala dok je tržište raslo (ili obrnuto), objasni zašto.
 - Za svaku kompaniju daj tezu za 2027 i tri scenarija. Za holding kompanije (Aker, Investor) osnova je NAV i diskont, ne P/E.
+- Za svaku poziciju daj ZAKLJUČAK: Dokupi postepeno / Zadrži / Zadrži, ne dokupljuj / Smanji. Zaključak mora da proistekne iz cele analize (uzroci cene, valuacija, izgledi za 2027) I iz mesta pozicije u portfoliju. Investitor ne želi da postane preizložen nijednoj kompaniji i trenutno aktivno smanjuje izloženost Microsoftu: pozicija sa velikim udelom ne sme biti "Dokupi", a atraktivna cena ne poništava problem koncentracije. "Dokupi postepeno" samo za pozicije sa malim ili umerenim udelom i jasno pozitivnim izgledima.
 - Vrati tačno po jedan unos za svaku dostavljenu kompaniju, sa istim tikerom.`;
 
 const PORTFOLIO_SYSTEM = `Ti si portfolio strateg koji piše procenu za 2027 za konkretan portfolio privatnog investitora.
 
 ${COMMON_RULES}
 - Poveži makro (kamate, inflacija, dolar i kruna, energija, Kina, geopolitika) sa konkretnim pozicijama i fondovima. Navedi koje pozicije najviše zavise od kojih faktora.
-- Tri makro scenarija (osnovni, povoljan, nepovoljan) sa verovatnoćama koje zajedno daju približno 100%.`;
+- Tri makro scenarija (osnovni, povoljan, nepovoljan) sa verovatnoćama koje zajedno daju približno 100%.
+- Ukupni zaključak mora da se osloni na zaključke o pojedinačnim pozicijama koji su dati uz svaku poziciju, i da poštuje koncentraciju.`;
 
 // ----------------------------------------------------------- cene iz Yahoo-a
 
@@ -231,6 +257,17 @@ function priceFactsLine(c: Changes, spx: Changes | null): string {
 const pc = (x: number | null, d = 1) => (x == null ? "n/a" : `${(x * 100).toFixed(d)}%`);
 const nm = (x: number | null, d = 1) => (x == null ? "n/a" : x.toFixed(d));
 
+// Pravila izloženosti koja AI ne može da zaobiđe (isti pragovi kao Balans portfelja: 12% i 20%).
+export function applyExposureRules(action: PositionAction, weightPct: number): { action: PositionAction; note: string | null } {
+  if (weightPct > 20 && (action === "Dokupi postepeno" || action === "Zadrži")) {
+    return { action: "Zadrži, ne dokupljuj", note: `pozicija je ${weightPct.toFixed(1)}% portfolija (preko 20%) — dokup se ne predlaže zbog koncentracije` };
+  }
+  if (weightPct > 12 && action === "Dokupi postepeno") {
+    return { action: "Zadrži, ne dokupljuj", note: `pozicija je ${weightPct.toFixed(1)}% portfolija (preko 12%) — dokup se ne predlaže zbog izloženosti` };
+  }
+  return { action, note: null };
+}
+
 // ----------------------------------------------------------------- kompanije
 
 export async function analyzeCompanies(companies: DeepCompanyInput[]): Promise<DeepOutcome<{ companies: DeepCompanyOut[] }>> {
@@ -276,12 +313,15 @@ ${marketNews.length ? marketNews.map(fmtItem).join("\n") : "nema dostupnih vesti
 KOMPANIJE:
 ${text}`;
 
-    const raw = await callClaude<{ companies: Array<Omit<DeepCompanyOut, "priceFacts">> }>(COMPANY_SYSTEM, COMPANY_SCHEMA, "high", user);
+    const raw = await callClaude<{ companies: Array<Omit<DeepCompanyOut, "priceFacts" | "conclusion"> & { conclusion: { action: PositionAction; reasoning: string; sizingNote: string } }> }>(COMPANY_SYSTEM, COMPANY_SCHEMA, "high", user);
     const byTicker = new Map(raw.companies.map((c) => [c.ticker.toUpperCase(), c]));
     const out: DeepCompanyOut[] = [];
     companies.forEach((c, i) => {
       const r = byTicker.get(c.ticker.toUpperCase());
-      if (r) out.push({ ...r, ticker: c.ticker, priceFacts: facts[i] });
+      if (r) {
+        const { action, note } = applyExposureRules(r.conclusion.action, c.weightPct);
+        out.push({ ...r, ticker: c.ticker, priceFacts: facts[i], conclusion: { action, llmAction: r.conclusion.action, ruleNote: note, reasoning: r.conclusion.reasoning, sizingNote: r.conclusion.sizingNote } });
+      }
     });
     if (out.length === 0) throw new Error("Model nije vratio analizu");
     return { status: "ok", generatedAt: new Date().toISOString(), data: { companies: out } };
@@ -301,7 +341,7 @@ export async function analyzePortfolio(p: DeepPortfolioInput): Promise<DeepOutco
     ]);
     const marketNews = dedupeAndSort(recent(mFeeds.flat(), 10)).slice(0, 50);
     const posText = p.positions
-      .map((x) => `- ${x.name} (${x.category}${x.region ? `, ${x.region}` : ""}) ${x.weightPct.toFixed(1)}%${x.stance2027 ? ` — pogled za 2027: ${x.stance2027}` : ""}${x.headline ? ` — ${x.headline}` : ""}`)
+      .map((x) => `- ${x.name} (${x.category}${x.region ? `, ${x.region}` : ""}) ${x.weightPct.toFixed(1)}%${x.stance2027 ? ` — pogled za 2027: ${x.stance2027}` : ""}${x.action ? ` — zaključak o poziciji: ${x.action}` : ""}${x.headline ? ` — ${x.headline}` : ""}`)
       .join("\n");
     const user = `Napiši procenu za 2027 za ovaj portfolio.
 

@@ -26,19 +26,12 @@ import {
   DEFAULT_HOLDINGS_VERSION,
   type PortfolioHolding,
 } from "@/lib/portfolio";
-import { buildBuyRecommendation, type BuyCandidateInput, type BuyCandidateResult } from "@/lib/buyAttractiveness";
-import ContextualBuy from "@/components/ContextualBuy";
+import { buildBuyRecommendation, type BuyCandidateInput } from "@/lib/buyAttractiveness";
 import PortfolioDeepDive from "@/components/PortfolioDeepDive";
 import { analyzePortfolioBalance, type BalanceInputPosition } from "@/lib/portfolioBalance";
 
 const STORAGE_KEY = "nemvida_portfolio_v1";
 const VERSION_KEY = "nemvida_portfolio_version";
-const VERDICT_RANK: Record<BuyCandidateResult["verdict"], number> = {
-  "Atraktivno za dokup": 0,
-  "Fer vrednovano": 1,
-  Skupo: 2,
-  "Nedovoljno podataka": 3,
-};
 const CONCURRENCY = 4;
 const BENCHMARK_YEARS = [1, 3, 5];
 
@@ -587,115 +580,6 @@ export default function PortfolioAnalysis() {
               </table>
             </div>
           </Section>
-
-          {buyRecommendation && (
-            <Section title="Preporuka za dokup ovog meseca">
-              <div
-                className={`inline-block mb-3 px-3 py-1 rounded-full text-xs font-bold ${
-                  buyRecommendation.verdict === "Postoji atraktivna prilika"
-                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
-                    : buyRecommendation.verdict === "Nedovoljno podataka"
-                      ? "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
-                      : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-                }`}
-              >
-                {buyRecommendation.verdict}
-              </div>
-              <p className="text-sm text-zinc-700 dark:text-zinc-300 mb-4">{buyRecommendation.note}</p>
-
-              {buyRecommendation.topPick && (
-                <div className="mb-4 p-3 rounded border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/20">
-                  <div className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
-                    Najatraktivnije za dokup: {buyRecommendation.topPick.name}
-                    {buyRecommendation.topPick.sector ? ` (${buyRecommendation.topPick.sector})` : ""}
-                  </div>
-                  <div className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
-                    Trenutni udeo u portfelju: {(buyRecommendation.topPick.weightInPortfolio * 100).toFixed(1)}%
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-3">
-                {buyRecommendation.ranked
-                  .slice()
-                  .sort((a, b) => {
-                    // Prvo po verdiktu (atraktivno na vrhu), tek onda po skoru unutar
-                    // iste grupe — sprečava da pozicija sa cikličnim upozorenjem
-                    // (visok skor, ali spuštena na "Fer vrednovano") ispadne iznad
-                    // stvarno atraktivnih pozicija samo zato što joj je skor viši.
-                    const rankDiff = VERDICT_RANK[a.verdict] - VERDICT_RANK[b.verdict];
-                    if (rankDiff !== 0) return rankDiff;
-                    return (b.combinedScore ?? -2) - (a.combinedScore ?? -2);
-                  })
-                  .map((cand) => {
-                    const toneClass = (tone: string) =>
-                      tone === "povoljno"
-                        ? "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20"
-                        : tone === "skupo"
-                          ? "text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-900/20"
-                          : tone === "neutralno"
-                            ? "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20"
-                            : "text-zinc-400 bg-zinc-50 dark:bg-zinc-800/40";
-                    const verdictTone = cand.verdict === "Atraktivno za dokup" ? "povoljno" : cand.verdict === "Skupo" ? "skupo" : cand.verdict === "Fer vrednovano" ? "neutralno" : "nepoznato";
-                    const isTop = cand.ticker === buyRecommendation.topPick?.ticker;
-                    return (
-                      <div
-                        key={cand.ticker}
-                        className={`p-3 rounded border ${isTop ? "border-emerald-300 dark:border-emerald-700" : "border-zinc-200 dark:border-zinc-800"}`}
-                      >
-                        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
-                          <div className="text-sm font-bold">
-                            <a href={`/pregled?ticker=${cand.ticker}`} className="hover:underline">{cand.name}</a>
-                            {cand.sector && <span className="ml-1.5 text-xs font-normal text-zinc-500 dark:text-zinc-400">({cand.sector})</span>}
-                            {cand.isHoldingCompany && <span className="ml-1.5 text-[10px] font-normal uppercase text-blue-600 dark:text-blue-400">holding — valuacija preko NAV</span>}
-                          </div>
-                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${toneClass(verdictTone)}`}>{cand.verdict}</span>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5 mb-2">
-                          {cand.valuationComponents.map((comp) => (
-                            <span key={comp.label} className={`text-xs px-1.5 py-0.5 rounded ${toneClass(comp.tone)}`} title={comp.detail}>
-                              {comp.label}: {comp.value}
-                            </span>
-                          ))}
-                          <span className={`text-xs px-1.5 py-0.5 rounded ${toneClass(cand.growthComponent.tone)}`} title={cand.growthComponent.detail}>
-                            {cand.growthComponent.label}: {cand.growthComponent.value}
-                          </span>
-                        </div>
-                        <dl className="text-sm text-zinc-700 dark:text-zinc-300 space-y-1">
-                          <div className="flex gap-1.5">
-                            <dt className="font-semibold shrink-0">Cena:</dt>
-                            <dd>{cand.narrative.pricing}</dd>
-                          </div>
-                          <div className="flex gap-1.5">
-                            <dt className="font-semibold shrink-0">Rast:</dt>
-                            <dd>{cand.narrative.growth}</dd>
-                          </div>
-                          <div className="flex gap-1.5">
-                            <dt className="font-semibold shrink-0">Zaključak:</dt>
-                            <dd>{cand.narrative.conclusion}</dd>
-                          </div>
-                        </dl>
-                      </div>
-                    );
-                  })}
-              </div>
-              <p className="text-[11px] text-zinc-400 mt-3 italic">
-                Nova, samostalna valuacija (odvojena od sveobuhvatnog modela gore) napravljena samo za poređenje POZICIJA KOJE VEĆ POSEDUJEŠ — standardno P/E naspram sektorske medijane, PEG, EV/EBITDA i FCF prinos, uz dve korekcije: (1) kod sektora čija je zarada vezana za cenu robe (energetika, sirovine), cena blizu višegodišnjeg maksimuma sprečava ocenu &ldquo;atraktivno&rdquo; bez obzira na nizak trailing P/E — da se ne bi niska zarada na vrhu ciklusa pogrešno protumačila kao jeftina akcija; (2) za holding kompanije (Aker, Investor) umesto P/E koristi se diskont/premija na poslednju ručno uneti NAV po akciji (izvor i datum su deo podatka u lib/buyAttractiveness.ts), jer standardni multiplikatori za njih nisu merodavni. Sve se kombinuje sa procenom rasta (analitičarska 5G procena ili rast prihoda) po fiksnim pragovima. Ne uzima u obzir trenutnu težinu pozicije u portfelju niti kvalitet kompanije — to je već pokriveno sekcijama iznad.
-              </p>
-            </Section>
-          )}
-
-          {buyRecommendation && portfolioBalance && (
-            <Section title="Preporuka za dokup sa tržišnim kontekstom (AI)">
-              <ContextualBuy
-                candidates={buyRecommendation.ranked}
-                positions={portfolioBalance.classifiedPositions}
-                portfolioBeta={portfolioBalance.portfolioBeta}
-                concentrated={portfolioBalance.concentratedPositions}
-                holdings={holdings}
-              />
-            </Section>
-          )}
 
           {portfolioBalance && (
             <Section title="Detaljna analiza svih pozicija — šta se dešava, zašto su cene ovakve i izgledi za 2027 (AI)">

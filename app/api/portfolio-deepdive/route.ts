@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
         region: s(x.region, 60) || null,
         stance2027: s(x.stance2027, 20) || null,
         headline: s(x.headline, 200) || null,
+        action: s(x.action, 30) || null,
       })),
     };
     return NextResponse.json(await analyzePortfolio(input));

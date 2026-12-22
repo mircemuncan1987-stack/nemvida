@@ -40,6 +40,13 @@ const STANCE_STYLE: Record<string, string> = {
   neutralan: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
   oprezan: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
 };
+const ACTION_STYLE: Record<string, string> = {
+  "Dokupi postepeno": "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300",
+  Zadrži: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
+  "Zadrži, ne dokupljuj": "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
+  Smanji: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
+};
+const ACTION_ORDER = ["Dokupi postepeno", "Zadrži", "Zadrži, ne dokupljuj", "Smanji"];
 const EFFECT_ICON: Record<string, string> = { "podiže cenu": "▲", "spušta cenu": "▼", neutralno: "●" };
 const EFFECT_CLS: Record<string, string> = { "podiže cenu": "text-emerald-700 dark:text-emerald-400", "spušta cenu": "text-red-700 dark:text-red-400", neutralno: "text-zinc-500" };
 
@@ -175,7 +182,7 @@ export default function PortfolioDeepDive({
         totalBeta: portfolioBeta,
         positions: holdings.map((h) => {
           const a = h.ticker ? acc.companies[h.ticker] : undefined;
-          return { name: h.name, category: h.category, weightPct: (h.marketValueNok / totalV) * 100, region: h.region ?? null, stance2027: a?.stance2027 ?? null, headline: a?.headline ?? null };
+          return { name: h.name, category: h.category, weightPct: (h.marketValueNok / totalV) * 100, region: h.region ?? null, stance2027: a?.stance2027 ?? null, headline: a?.headline ?? null, action: a?.conclusion?.action ?? null };
         }),
       };
       const r = await post<DeepPortfolioOut>({ mode: "portfolio", portfolio });
@@ -196,7 +203,7 @@ export default function PortfolioDeepDive({
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
         <p className="text-sm text-zinc-600 dark:text-zinc-300 max-w-2xl">
-          Za svaku akciju u portfoliju (i zajednički za fondove i ceo portfolio) AI objašnjava šta se trenutno dešava, zašto su cene ovakve i kakav je verovatan razvoj u 2027, sa tezom i tri scenarija. Koristi promene cena, model sajta, procene analitičara i vesti. Radi samo na klik i troši API kredit (procena oko 1–3 USD za sve pozicije), a traje nekoliko minuta.
+          Za svaku akciju u portfoliju (i zajednički za fondove i ceo portfolio) AI objašnjava šta se trenutno dešava, zašto su cene ovakve i kakav je verovatan razvoj u 2027, sa tezom i tri scenarija, a na osnovu toga daje zaključak o poziciji (dokupi postepeno, zadrži, zadrži bez dokupa ili smanji) uz poštovanje udela i koncentracije. Koristi promene cena, model sajta, procene analitičara i vesti. Radi samo na klik i troši API kredit (procena oko 1–3 USD za sve pozicije), a traje nekoliko minuta.
         </p>
         <button onClick={run} disabled={busy || inputs.length === 0} className="px-3 py-1.5 rounded-md text-xs font-medium bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60">
           {busy ? `Analiziram… ${done}/${inputs.length}` : data ? "Osveži analizu (AI)" : `Analiziraj sve pozicije (${inputs.length})`}
@@ -209,6 +216,9 @@ export default function PortfolioDeepDive({
       {data?.portfolio && (
         <div className="mb-4 p-3 rounded-lg border border-blue-300 dark:border-blue-800 bg-blue-50/60 dark:bg-blue-950/30 text-sm space-y-3">
           <div className="text-[11px] text-zinc-500">stanje od {new Date(data.generatedAt).toLocaleString("sr-Latn-RS")} · pouzdanost procene portfolija: {data.portfolio.confidence}</div>
+          {data.portfolio.overallConclusion && (
+            <div className="rounded-md bg-white/70 dark:bg-zinc-900/60 border border-blue-200 dark:border-blue-900 p-2.5"><b>Zaključak o portfoliju:</b> {data.portfolio.overallConclusion}</div>
+          )}
           <div><b>Portfolio u 2027:</b> {data.portfolio.summary}</div>
           <div className="grid md:grid-cols-3 gap-2">
             {data.portfolio.macroScenarios.map((m, i) => (
@@ -232,6 +242,25 @@ export default function PortfolioDeepDive({
       )}
 
       {ordered.length > 0 && (
+        <div className="mb-3 overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800 p-3">
+          <div className="text-xs font-semibold uppercase text-zinc-500 mb-1.5">Zaključci o pozicijama</div>
+          <table className="w-full text-xs border-collapse">
+            <thead><tr className="text-left text-zinc-500 uppercase"><th className="py-1 pr-2">Pozicija</th><th className="pr-2 text-right">Udeo</th><th className="pr-2">Zaključak</th><th className="pr-2">Pogled za 2027</th></tr></thead>
+            <tbody>
+              {[...ordered].sort((a, b) => ACTION_ORDER.indexOf(a.out.conclusion?.action ?? "Zadrži") - ACTION_ORDER.indexOf(b.out.conclusion?.action ?? "Zadrži")).map(({ input, out }) => (
+                <tr key={input.ticker} className="border-t border-zinc-100 dark:border-zinc-800">
+                  <td className="py-1.5 pr-2 font-medium">{input.name}</td>
+                  <td className="pr-2 text-right tabular-nums">{input.weightPct.toFixed(1)}%</td>
+                  <td className="pr-2"><span className={`px-2 py-0.5 rounded-full font-semibold ${ACTION_STYLE[out.conclusion?.action ?? "Zadrži"]}`}>{out.conclusion?.action ?? "—"}</span></td>
+                  <td className="pr-2">{out.stance2027}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {ordered.length > 0 && (
         <div className="space-y-3">
           {ordered.map(({ input, out }) => (
             <details key={input.ticker} className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-3" open={ordered.length <= 3}>
@@ -245,6 +274,19 @@ export default function PortfolioDeepDive({
                 <span className="block text-sm text-zinc-700 dark:text-zinc-300 mt-1">{out.headline}</span>
               </summary>
               <div className="mt-3 space-y-3 text-sm">
+                {out.conclusion && (
+                  <div className="rounded-md border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/20 p-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold uppercase text-zinc-500">Zaključak o poziciji</span>
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${ACTION_STYLE[out.conclusion.action]}`}>{out.conclusion.action}</span>
+                    </div>
+                    {out.conclusion.ruleNote && (
+                      <p className="mt-1.5 text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 rounded px-2 py-1">Ograničeno pravilom izloženosti: {out.conclusion.ruleNote}.{out.conclusion.llmAction !== out.conclusion.action ? ` (AI je predložio: ${out.conclusion.llmAction}.)` : ""}</p>
+                    )}
+                    <p className="mt-1.5 text-zinc-700 dark:text-zinc-300">{out.conclusion.reasoning}</p>
+                    {out.conclusion.sizingNote && <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{out.conclusion.sizingNote}</p>}
+                  </div>
+                )}
                 <p className="text-[11px] text-zinc-500"><b>Kretanje cene (izračunato iz Yahoo-a):</b> {out.priceFacts}</p>
                 <div><div className="text-xs font-semibold uppercase text-zinc-500 mb-1">Šta se trenutno dešava</div><p className="text-zinc-700 dark:text-zinc-300">{out.currentSituation}</p></div>
                 <div>
