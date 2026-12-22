@@ -28,6 +28,7 @@ import {
 } from "@/lib/portfolio";
 import { buildBuyRecommendation, type BuyCandidateInput, type BuyCandidateResult } from "@/lib/buyAttractiveness";
 import ContextualBuy from "@/components/ContextualBuy";
+import PortfolioDeepDive from "@/components/PortfolioDeepDive";
 import { analyzePortfolioBalance, type BalanceInputPosition } from "@/lib/portfolioBalance";
 
 const STORAGE_KEY = "nemvida_portfolio_v1";
@@ -692,6 +693,19 @@ export default function PortfolioAnalysis() {
                 portfolioBeta={portfolioBalance.portfolioBeta}
                 concentrated={portfolioBalance.concentratedPositions}
                 holdings={holdings}
+              />
+            </Section>
+          )}
+
+          {portfolioBalance && (
+            <Section title="Detaljna analiza svih pozicija — šta se dešava, zašto su cene ovakve i izgledi za 2027 (AI)">
+              <PortfolioDeepDive
+                holdings={holdings}
+                results={results}
+                positions={portfolioBalance.classifiedPositions}
+                buyRanked={buyRecommendation?.ranked ?? []}
+                portfolioBeta={portfolioBalance.portfolioBeta}
+                total={total}
               />
             </Section>
           )}
