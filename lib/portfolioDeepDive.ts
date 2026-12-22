@@ -50,6 +50,19 @@ export interface ScenarioOut {
   returnRange: string; // ilustrativan raspon ukupnog prinosa u 2027 sa pretpostavkama
 }
 
+export interface ArgumentSide {
+  argument: string;
+  evidence: "jak" | "umeren" | "slab"; // koliko je argument potkrepljen dokazima iz ulaza
+}
+
+export interface ArgumentBalance {
+  bullCase: ArgumentSide[];
+  bearCase: ArgumentSide[];
+  stronger: "Jači su bull (rast) argumenti" | "Jači su bear (pad) argumenti" | "Približna ravnoteža";
+  margin: "jasna prednost" | "blaga prednost" | "tesno";
+  reasoning: string;
+}
+
 export type PositionAction = "Dokupi postepeno" | "Zadrži" | "Zadrži, ne dokupljuj" | "Smanji";
 
 export interface PositionConclusion {
@@ -63,6 +76,10 @@ export interface PositionConclusion {
 export interface DeepCompanyOut {
   ticker: string;
   headline: string;
+  plainSummary: string; // jednostavnim rečima, za čitaoca sa osnovnim znanjem iz finansija
+  glossary: { term: string; meaning: string }[];
+  argumentBalance: ArgumentBalance;
+  dataGaps: string; // šta nedostaje ili je nesigurno u ovoj proceni
   currentSituation: string;
   priceDrivers: { driver: string; effect: "podiže cenu" | "spušta cenu" | "neutralno"; explanation: string; basis: "vesti" | "podaci" | "tumačenje" }[];
   valuationView: string;
@@ -80,8 +97,11 @@ export interface DeepCompanyOut {
 }
 
 export interface DeepPortfolioOut {
+  marketNow: string; // tržišna slika sada
+  plainSummary: string;
   summary: string;
   overallConclusion: string;
+  argumentBalance: ArgumentBalance;
   macroScenarios: { label: string; probability: "niska" | "umerena" | "visoka"; what: string; portfolioImpact: string }[];
   returnDrivers: string[];
   concentrationAndRisk: string;
@@ -93,6 +113,33 @@ export interface DeepPortfolioOut {
 export type DeepOutcome<T> = { status: "ok"; generatedAt: string; data: T } | { status: "unavailable"; reason: string };
 
 const PROB = { type: "string", enum: ["niska", "umerena", "visoka"] } as const;
+const SIDE = {
+  type: "array",
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["argument", "evidence"],
+    properties: {
+      argument: { type: "string", description: "Jedan konkretan argument, 1-2 rečenice, sa brojem iz ulaza kad postoji." },
+      evidence: { type: "string", enum: ["jak", "umeren", "slab"], description: "jak = potkrepljeno brojevima ili više nezavisnih izvora iz ulaza; umeren = delimično potkrepljeno; slab = pretpostavka ili tumačenje." },
+    },
+  },
+} as const;
+
+const ARGUMENT_BALANCE = {
+  type: "object",
+  additionalProperties: false,
+  required: ["bullCase", "bearCase", "stronger", "margin", "reasoning"],
+  description: "Pošteno vaganje argumenata za rast (bull) i za pad (bear), i ocena čiji su argumenti jači.",
+  properties: {
+    bullCase: { ...SIDE, description: "3-4 najjača argumenta ZA rast." },
+    bearCase: { ...SIDE, description: "3-4 najjača argumenta ZA pad ili oprez." },
+    stronger: { type: "string", enum: ["Jači su bull (rast) argumenti", "Jači su bear (pad) argumenti", "Približna ravnoteža"] },
+    margin: { type: "string", enum: ["jasna prednost", "blaga prednost", "tesno"] },
+    reasoning: { type: "string", description: "3-5 rečenica: koji argumenti su presudni i ZAŠTO nadjačavaju drugu stranu. Vagaj KVALITET dokaza, ne broj argumenata; navedi šta bi moralo da se desi da druga strana pobedi." },
+  },
+} as const;
+
 const SCENARIO = {
   type: "object",
   additionalProperties: false,
@@ -115,11 +162,17 @@ const COMPANY_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["ticker", "headline", "currentSituation", "priceDrivers", "valuationView", "thesis2027", "bull", "base", "bear", "catalysts", "risks", "stance2027", "conclusion", "confidence", "monitor"],
+        required: ["ticker", "headline", "plainSummary", "glossary", "currentSituation", "priceDrivers", "valuationView", "thesis2027", "bull", "base", "bear", "catalysts", "risks", "stance2027", "conclusion", "argumentBalance", "dataGaps", "confidence", "monitor"],
         properties: {
           ticker: { type: "string" },
           headline: { type: "string", description: "Jedna rečenica: glavna poruka o kompaniji danas." },
-          currentSituation: { type: "string", description: "4-6 rečenica: šta se trenutno dešava sa kompanijom (poslovanje, rezultati, proizvodi, regulativa, vesti iz ulaza)." },
+          plainSummary: { type: "string", description: "3-4 rečenice JEDNOSTAVNIM rečima, bez stručnih izraza: šta je ovo za kompaniju, kako joj ide, zašto je cena ovakva i šta se očekuje u 2027." },
+          glossary: {
+            type: "array",
+            description: "2-4 stručna izraza koje si upotrebio u ovoj analizi (npr. P/E, FCF, marža, beta, PEG), svaki sa objašnjenjem od jedne rečenice na jeziku početnika, vezano za OVU kompaniju (sa njenim brojem).",
+            items: { type: "object", additionalProperties: false, required: ["term", "meaning"], properties: { term: { type: "string" }, meaning: { type: "string" } } },
+          },
+          currentSituation: { type: "string", description: "5-8 rečenica: šta se trenutno dešava sa kompanijom (poslovanje, rezultati, proizvodi, regulativa, vesti iz ulaza). Prvo činjenice iz ulaza, zatim tumačenje, jasno razdvojeno." },
           priceDrivers: {
             type: "array",
             description: "3-5 UZROKA zašto je cena ovakva i zašto se kretala kako jeste (poslednji mesec, tri meseca, od početka godine), povezano sa dostavljenim promenama cene.",
@@ -136,7 +189,7 @@ const COMPANY_SCHEMA = {
             },
           },
           valuationView: { type: "string", description: "2-3 rečenice: da li je cena razumna u odnosu na rast, marže i istoriju, sa brojevima iz ulaza." },
-          thesis2027: { type: "string", description: "4-6 rečenica: stručna teza za 2027 — kuda zarada i cena verovatno idu i zašto." },
+          thesis2027: { type: "string", description: "5-8 rečenica: teza za 2027 — kuda zarada i cena verovatno idu i zašto; šta mora da se desi da teza važi." },
           bull: SCENARIO,
           base: SCENARIO,
           bear: SCENARIO,
@@ -154,6 +207,8 @@ const COMPANY_SCHEMA = {
               sizingNote: { type: "string", description: "1-2 rečenice: okvirni ciljni udeo ili uslov pod kojim bi zaključak promenio (konkretan podatak ili događaj)." },
             },
           },
+          argumentBalance: ARGUMENT_BALANCE,
+          dataGaps: { type: "string", description: "1-2 rečenice: šta nedostaje ili je nesigurno u ovoj proceni (npr. malo vesti, zastareli podaci, neizvesna uzročnost kretanja cene)." },
           confidence: PROB,
           monitor: { type: "string", description: "Jedna rečenica: koji podatak ili događaj najviše menja procenu." },
         },
@@ -165,9 +220,11 @@ const COMPANY_SCHEMA = {
 const PORTFOLIO_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["summary", "overallConclusion", "macroScenarios", "returnDrivers", "concentrationAndRisk", "fundsOutlook", "keyDates", "confidence"],
+  required: ["marketNow", "plainSummary", "summary", "overallConclusion", "argumentBalance", "macroScenarios", "returnDrivers", "concentrationAndRisk", "fundsOutlook", "keyDates", "confidence"],
   properties: {
-    summary: { type: "string", description: "4-6 rečenica: stručna procena kuda ide ovaj portfolio u 2027 i šta ga najviše određuje." },
+    marketNow: { type: "string", description: "4-6 rečenica: tržišna slika SADA (indeksi, kamate, VIX, nafta, kruna, sa brojevima iz ulaza) i šta tržište trenutno uračunava; razdvoji činjenice od tumačenja." },
+    plainSummary: { type: "string", description: "3-5 rečenica JEDNOSTAVNIM rečima, bez stručnih izraza: gde je portfolio sada, šta ga najviše pokreće i šta se očekuje u 2027." },
+    summary: { type: "string", description: "5-7 rečenica: stručna procena kuda ide ovaj portfolio u 2027 i šta ga najviše određuje." },
     overallConclusion: { type: "string", description: "4-6 rečenica: ukupni zaključak o portfoliju na osnovu zaključaka o pojedinačnim pozicijama — gde dodati, šta ne dirati, gde smanjiti, i redosled prioriteta; poštuj udele i koncentraciju." },
     macroScenarios: {
       type: "array",
@@ -180,6 +237,7 @@ const PORTFOLIO_SCHEMA = {
       },
     },
     returnDrivers: { type: "array", items: { type: "string" }, description: "3-5 stvari koje će najviše odrediti prinos portfolija u 2027." },
+    argumentBalance: ARGUMENT_BALANCE,
     concentrationAndRisk: { type: "string", description: "3-4 rečenice: koncentracija (npr. SAD tehnologija, pojedinačne pozicije), valutni rizik (NOK naspram USD/SEK) i beta." },
     fundsOutlook: { type: "string", description: "3-4 rečenice: izgledi za fondove u portfoliju (Azija, tržišta u razvoju, Norveška, globalno) u 2027." },
     keyDates: { type: "array", items: { type: "string" }, description: "Poznati datumi ili događaji u narednih 6-12 meseci iz ulaza (izveštaji, sastanci centralnih banaka); ne izmišljaj datume." },
@@ -187,7 +245,15 @@ const PORTFOLIO_SCHEMA = {
   },
 } as const;
 
-const COMMON_RULES = `Pišeš na srpskom jeziku (latinica), jasno, stručno i bez nepotrebnog žargona. Investitor živi u Norveškoj, ulaže dugoročno i želi kvalifikovane, argumentovane procene, ne prepričavanje vesti.
+const COMMON_RULES = `Pišeš na srpskom jeziku (latinica). Čitalac je privatni investitor iz Norveške sa znanjem iz OSNOVA finansija (zna šta je akcija, dividenda, P/E, marža), ali nije profesionalac. Piši opširno i temeljno, ali razumljivo: svaki stručniji izraz (npr. PEG, EV/EBITDA, FCF prinos, beta, moat, multiplikator, NAV) objasni u pola rečenice kad ga prvi put upotrebiš, uz konkretan broj kompanije. Ne uprošćavaj zaključke, samo jezik. Investitor ulaže dugoročno i želi KVALITETNE I OBJEKTIVNE procene, ne prepričavanje vesti i ne navijanje.
+
+OBJEKTIVNOST (važi uvek):
+- Razdvoji činjenice (brojevi i naslovi iz ulaza) od mišljenja (procene analitičara) i od tvog tumačenja. Označi šta je šta.
+- Uzročnost kretanja cene retko je sigurna: kad objašnjavaš zašto je cena pala ili porasla, reci koliko si siguran i koji su alternativni razlozi. Ne izmišljaj jedno "pravo" objašnjenje.
+- Ne ekstrapoliraj nedavno kretanje cene u budućnost. Kompanija koja je rasla nije zbog toga bolja, a koja je pala nije zbog toga jeftina.
+- Procene analitičara i ciljne cene tretiraj sa oprezom: analitičari su u proseku optimističniji od ishoda. Ne uzimaj ih kao činjenicu.
+- Za svaku kompaniju (i za ceo portfolio) iskreno izvaži argumente za rast (bull) i za pad (bear) i oceni čiji su JAČI, vagajući kvalitet dokaza a ne broj argumenata. Ocena mora biti u skladu sa zaključkom o poziciji i pogledom za 2027; ako nije, objasni zašto. Uvek navedi šta nedostaje ili je nesigurno u proceni. Ako dokazi nisu dovoljni, reci da je zaključak slab, umesto da deluješ sigurno.
+- Pozitivni i negativni scenariji moraju biti jednako ozbiljno razrađeni; ne umanjuj rizike i ne preuveličavaj prilike.
 
 Pravila:
 - Oslanjaj se na dostavljene brojeve (promene cene, fundamenti, multiplikatori, procene analitičara) i naslove vesti. Ne izmišljaj brojeve, datume, vesti, izjave ni rezultate. Za svaki uzrok označi da li dolazi iz vesti, iz podataka ili je tvoje tumačenje.
@@ -208,6 +274,7 @@ const PORTFOLIO_SYSTEM = `Ti si portfolio strateg koji piše procenu za 2027 za 
 ${COMMON_RULES}
 - Poveži makro (kamate, inflacija, dolar i kruna, energija, Kina, geopolitika) sa konkretnim pozicijama i fondovima. Navedi koje pozicije najviše zavise od kojih faktora.
 - Tri makro scenarija (osnovni, povoljan, nepovoljan) sa verovatnoćama koje zajedno daju približno 100%.
+- Tržišnu sliku sada (marketNow) napiši na osnovu dostavljenih brojeva i vesti, jasno razdvajajući činjenice od tumačenja.
 - Ukupni zaključak mora da se osloni na zaključke o pojedinačnim pozicijama koji su dati uz svaku poziciju, i da poštuje koncentraciju.`;
 
 // ----------------------------------------------------------- cene iz Yahoo-a

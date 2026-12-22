@@ -5,7 +5,7 @@ import type { ComputedModel } from "@/lib/buildModel";
 import type { BuyCandidateResult } from "@/lib/buyAttractiveness";
 import type { PortfolioHolding } from "@/lib/portfolio";
 import type { ClassifiedPosition } from "@/lib/portfolioBalance";
-import type { DeepCompanyInput, DeepCompanyOut, DeepOutcome, DeepPortfolioOut, ScenarioOut } from "@/lib/portfolioDeepDive";
+import type { ArgumentBalance, DeepCompanyInput, DeepCompanyOut, DeepOutcome, DeepPortfolioOut, ScenarioOut } from "@/lib/portfolioDeepDive";
 
 // Detaljna analiza SVIH pozicija portfolija (AI, na klik): šta se trenutno
 // dešava, zašto su cene ovakve i verovatan razvoj u 2027 — po akciji, plus
@@ -49,6 +49,48 @@ const ACTION_STYLE: Record<string, string> = {
 const ACTION_ORDER = ["Dokupi postepeno", "Zadrži", "Zadrži, ne dokupljuj", "Smanji"];
 const EFFECT_ICON: Record<string, string> = { "podiže cenu": "▲", "spušta cenu": "▼", neutralno: "●" };
 const EFFECT_CLS: Record<string, string> = { "podiže cenu": "text-emerald-700 dark:text-emerald-400", "spušta cenu": "text-red-700 dark:text-red-400", neutralno: "text-zinc-500" };
+
+const EVIDENCE_CLS: Record<string, string> = {
+  jak: "text-emerald-700 dark:text-emerald-400",
+  umeren: "text-amber-700 dark:text-amber-400",
+  slab: "text-zinc-400",
+};
+
+function ArgSide({ title, items, tone }: { title: string; items: ArgumentBalance["bullCase"]; tone: string }) {
+  return (
+    <div className={`rounded border p-2 text-xs ${tone}`}>
+      <div className="font-semibold mb-1">{title}</div>
+      <ul className="space-y-1">
+        {items.map((a, i) => (
+          <li key={i}>
+            <span className="text-zinc-700 dark:text-zinc-300">{a.argument}</span> <span className={`text-[10px] uppercase ${EVIDENCE_CLS[a.evidence]}`}>dokaz: {a.evidence}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// Bull naspram bear: argumenti sa jačinom dokaza i ocena čiji su argumenti jači.
+function BullBear({ b }: { b: ArgumentBalance }) {
+  const winBull = b.stronger.includes("bull");
+  const winBear = b.stronger.includes("bear");
+  const badge = winBull ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300" : winBear ? "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300" : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2 mb-1.5">
+        <span className="text-xs font-semibold uppercase text-zinc-500">Bull naspram bear — čiji su argumenti jači</span>
+        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${badge}`}>{b.stronger}</span>
+        <span className="text-[11px] text-zinc-500">({b.margin})</span>
+      </div>
+      <div className="grid md:grid-cols-2 gap-2">
+        <ArgSide title="▲ Argumenti za rast (bull)" items={b.bullCase} tone="border-emerald-200 dark:border-emerald-900" />
+        <ArgSide title="▼ Argumenti za pad ili oprez (bear)" items={b.bearCase} tone="border-red-200 dark:border-red-900" />
+      </div>
+      <p className="mt-1.5 text-sm text-zinc-700 dark:text-zinc-300">{b.reasoning}</p>
+    </div>
+  );
+}
 
 function Scenario({ label, s, tone }: { label: string; s: ScenarioOut; tone: "bull" | "base" | "bear" }) {
   const border = tone === "bull" ? "border-emerald-200 dark:border-emerald-900" : tone === "bear" ? "border-red-200 dark:border-red-900" : "border-zinc-200 dark:border-zinc-700";
@@ -203,7 +245,7 @@ export default function PortfolioDeepDive({
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
         <p className="text-sm text-zinc-600 dark:text-zinc-300 max-w-2xl">
-          Za svaku akciju u portfoliju (i zajednički za fondove i ceo portfolio) AI objašnjava šta se trenutno dešava, zašto su cene ovakve i kakav je verovatan razvoj u 2027, sa tezom i tri scenarija, a na osnovu toga daje zaključak o poziciji (dokupi postepeno, zadrži, zadrži bez dokupa ili smanji) uz poštovanje udela i koncentracije. Koristi promene cena, model sajta, procene analitičara i vesti. Radi samo na klik i troši API kredit (procena oko 1–3 USD za sve pozicije), a traje nekoliko minuta.
+          Za svaku akciju u portfoliju (i zajednički za fondove i ceo portfolio) AI objašnjava šta se trenutno dešava, zašto su cene ovakve i kakav je verovatan razvoj u 2027, sa tezom i tri scenarija, a na osnovu toga daje zaključak o poziciji (dokupi postepeno, zadrži, zadrži bez dokupa ili smanji) uz poštovanje udela i koncentracije. Koristi promene cena, model sajta, procene analitičara i vesti. Tekst je napisan razumljivo (uz objašnjenje pojmova) i objektivno: uz svaku poziciju vagaju se argumenti za rast (bull) i za pad (bear) i ocenjuje čiji su jači, a navodi se i šta je u proceni nesigurno. Radi samo na klik i troši API kredit (procena oko 1–3 USD za sve pozicije), a traje nekoliko minuta.
         </p>
         <button onClick={run} disabled={busy || inputs.length === 0} className="px-3 py-1.5 rounded-md text-xs font-medium bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60">
           {busy ? `Analiziram… ${done}/${inputs.length}` : data ? "Osveži analizu (AI)" : `Analiziraj sve pozicije (${inputs.length})`}
@@ -219,7 +261,12 @@ export default function PortfolioDeepDive({
           {data.portfolio.overallConclusion && (
             <div className="rounded-md bg-white/70 dark:bg-zinc-900/60 border border-blue-200 dark:border-blue-900 p-2.5"><b>Zaključak o portfoliju:</b> {data.portfolio.overallConclusion}</div>
           )}
+          {data.portfolio.plainSummary && (
+            <div className="rounded-md bg-white/70 dark:bg-zinc-900/60 border border-blue-200 dark:border-blue-900 p-2.5"><b>Jednostavno rečeno:</b> {data.portfolio.plainSummary}</div>
+          )}
+          {data.portfolio.marketNow && <div><b>Tržišna slika sada:</b> {data.portfolio.marketNow}</div>}
           <div><b>Portfolio u 2027:</b> {data.portfolio.summary}</div>
+          {data.portfolio.argumentBalance && <BullBear b={data.portfolio.argumentBalance} />}
           <div className="grid md:grid-cols-3 gap-2">
             {data.portfolio.macroScenarios.map((m, i) => (
               <div key={i} className={`rounded border p-2 text-xs ${m.label === "Povoljan" ? "border-emerald-200 dark:border-emerald-900" : m.label === "Nepovoljan" ? "border-red-200 dark:border-red-900" : "border-zinc-200 dark:border-zinc-700"}`}>
@@ -245,7 +292,7 @@ export default function PortfolioDeepDive({
         <div className="mb-3 overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800 p-3">
           <div className="text-xs font-semibold uppercase text-zinc-500 mb-1.5">Zaključci o pozicijama</div>
           <table className="w-full text-xs border-collapse">
-            <thead><tr className="text-left text-zinc-500 uppercase"><th className="py-1 pr-2">Pozicija</th><th className="pr-2 text-right">Udeo</th><th className="pr-2">Zaključak</th><th className="pr-2">Pogled za 2027</th></tr></thead>
+            <thead><tr className="text-left text-zinc-500 uppercase"><th className="py-1 pr-2">Pozicija</th><th className="pr-2 text-right">Udeo</th><th className="pr-2">Zaključak</th><th className="pr-2">Pogled za 2027</th><th className="pr-2">Jači argumenti</th></tr></thead>
             <tbody>
               {[...ordered].sort((a, b) => ACTION_ORDER.indexOf(a.out.conclusion?.action ?? "Zadrži") - ACTION_ORDER.indexOf(b.out.conclusion?.action ?? "Zadrži")).map(({ input, out }) => (
                 <tr key={input.ticker} className="border-t border-zinc-100 dark:border-zinc-800">
@@ -253,6 +300,7 @@ export default function PortfolioDeepDive({
                   <td className="pr-2 text-right tabular-nums">{input.weightPct.toFixed(1)}%</td>
                   <td className="pr-2"><span className={`px-2 py-0.5 rounded-full font-semibold ${ACTION_STYLE[out.conclusion?.action ?? "Zadrži"]}`}>{out.conclusion?.action ?? "—"}</span></td>
                   <td className="pr-2">{out.stance2027}</td>
+                  <td className="pr-2">{out.argumentBalance ? (out.argumentBalance.stronger.includes("bull") ? "▲ bull" : out.argumentBalance.stronger.includes("bear") ? "▼ bear" : "● ravnoteža") : "—"}{out.argumentBalance ? ` (${out.argumentBalance.margin})` : ""}</td>
                 </tr>
               ))}
             </tbody>
@@ -287,6 +335,9 @@ export default function PortfolioDeepDive({
                     {out.conclusion.sizingNote && <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{out.conclusion.sizingNote}</p>}
                   </div>
                 )}
+                {out.plainSummary && (
+                  <div className="rounded-md bg-zinc-50 dark:bg-zinc-800/40 p-2.5"><div className="text-xs font-semibold uppercase text-zinc-500 mb-1">Jednostavno rečeno</div><p className="text-zinc-700 dark:text-zinc-300">{out.plainSummary}</p></div>
+                )}
                 <p className="text-[11px] text-zinc-500"><b>Kretanje cene (izračunato iz Yahoo-a):</b> {out.priceFacts}</p>
                 <div><div className="text-xs font-semibold uppercase text-zinc-500 mb-1">Šta se trenutno dešava</div><p className="text-zinc-700 dark:text-zinc-300">{out.currentSituation}</p></div>
                 <div>
@@ -311,7 +362,15 @@ export default function PortfolioDeepDive({
                   <div><b>Šta može da pomeri cenu:</b><ul className="list-disc pl-5 mt-1 space-y-0.5">{out.catalysts.map((c, i) => <li key={i}>{c}</li>)}</ul></div>
                   <div><b>Rizici:</b><ul className="list-disc pl-5 mt-1 space-y-0.5">{out.risks.map((c, i) => <li key={i}>{c}</li>)}</ul></div>
                 </div>
+                {out.argumentBalance && <BullBear b={out.argumentBalance} />}
+                {out.dataGaps && <p className="text-xs text-zinc-500"><b>Šta nedostaje ili je nesigurno:</b> {out.dataGaps}</p>}
                 <p className="text-xs text-zinc-500"><b>Šta najviše menja procenu:</b> {out.monitor}</p>
+                {out.glossary && out.glossary.length > 0 && (
+                  <details className="text-xs">
+                    <summary className="cursor-pointer text-blue-600 dark:text-blue-400">Objašnjenje pojmova ({out.glossary.length})</summary>
+                    <dl className="mt-1.5 space-y-1">{out.glossary.map((g, i) => <div key={i}><dt className="inline font-semibold">{g.term}: </dt><dd className="inline text-zinc-600 dark:text-zinc-300">{g.meaning}</dd></div>)}</dl>
+                  </details>
+                )}
               </div>
             </details>
           ))}
