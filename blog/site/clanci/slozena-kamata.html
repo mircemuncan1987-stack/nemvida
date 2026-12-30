@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Složena kamata — formula i pravilo 72 — Moj Investicioni Put</title>
+  <meta name="description" content="Šta je složena kamata, kako se računa, pravilo 72 i zašto je vreme najvažniji faktor u dugoročnom ulaganju na berzi.">
+  <meta name="author" content="Nemanja Vidačić">
+  <link rel="canonical" href="https://mojinvesticioniput.com/clanci/slozena-kamata.html">
+  <link rel="alternate" hreflang="sr" href="https://mojinvesticioniput.com/clanci/slozena-kamata.html">
+  <link rel="alternate" hreflang="nb" href="https://mojinvesticioniput.com/no/artikler/rentes-rente.html">
+  <link rel="alternate" hreflang="x-default" href="https://mojinvesticioniput.com/clanci/slozena-kamata.html">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="alternate icon" href="../assets/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../assets/site.webmanifest">
+  <meta name="theme-color" content="#18181b">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Moj Investicioni Put">
+  <meta property="og:locale" content="sr_RS">
+  <meta property="og:title" content="Složena kamata — formula i pravilo 72 — Moj Investicioni Put">
+  <meta property="og:description" content="Šta je složena kamata, kako se računa, pravilo 72 i zašto je vreme najvažniji faktor u dugoročnom ulaganju na berzi.">
+  <meta property="og:url" content="https://mojinvesticioniput.com/clanci/slozena-kamata.html">
+  <meta property="og:image" content="https://mojinvesticioniput.com/assets/og-image-v2.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Složena kamata — formula i pravilo 72 — Moj Investicioni Put">
+  <meta name="twitter:description" content="Šta je složena kamata, kako se računa, pravilo 72 i zašto je vreme najvažniji faktor u dugoročnom ulaganju na berzi.">
+  <meta name="twitter:image" content="https://mojinvesticioniput.com/assets/og-image-v2.png">
+<link rel="preload" href="/assets/fonts/playfairdisplay-normal-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/style.css">
+
+<style>
+  /* === KONTRAST: tamno polje + čitljiv bež tekst, ne zamara oči === */
+  .formula-box {
+    background: #201e18 !important; /* tamna topla, tamnije od sajta */
+    border: 1px solid rgba(212,173,79,0.42) !important;
+    padding: 1.7rem 1.9rem !important;
+    box-shadow: inset 0 1px 0 rgba(212,173,79,0.12), 0 4px 12px rgba(0,0,0,0.25) !important;
+  }
+  .formula-box--result {
+    background: #25221c !important; /* malo drugačije za rezultat */
+    border-color: rgba(212,173,79,0.5) !important;
+  }
+  .formula-label {
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.16em !important;
+    color: #9e8d6a !important; /* prigušeno, ne bode oči */
+    text-transform: uppercase;
+    margin-bottom: 0.6rem !important;
+  }
+  .formula-main {
+    font-size: 2.1rem !important; /* krupno */
+    font-weight: 400 !important; /* ne 300 da ne bude premrsavo i zamorno */
+    color: #e6d7b0 !important; /* topla bež, ne bela - odmor za oči */
+    letter-spacing: 0.015em !important;
+    line-height: 1.35 !important;
+    font-family: 'Source Serif 4', serif !important;
+  }
+  .formula-main sup {
+    font-weight: 400 !important;
+    color: #e6d7b0 !important;
+    font-size: 0.65em !important;
+  }
+  .formula-main .formula-hl {
+    color: #f0c85e !important; /* rezultat iskoči zlatno */
+    font-weight: 700 !important;
+  }
+  .formula-table {
+    margin-top: 1rem !important;
+    border-top: 1px solid rgba(212,173,79,0.18) !important;
+    padding-top: 0.9rem !important;
+  }
+  .formula-table th {
+    color: #c9b37a !important;
+    font-weight: 600 !important;
+    font-size: 1.02rem !important;
+  }
+  .formula-table td {
+    color: #b8ac93 !important; /* srednje svetla, ne bela */
+    font-weight: 400 !important;
+    font-size: 1.0rem !important;
+  }
+  .formula-note {
+    color: #9e9580 !important;
+    font-weight: 400 !important;
+    font-size: 0.95rem !important;
+    margin-top: 0.7rem !important;
+  }
+</style>
+
+
+<body>
+  <script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Početna","item":"https://mojinvesticioniput.com/"},{"@type":"ListItem","position":2,"name":"Složena kamata","item":"https://mojinvesticioniput.com/clanci/slozena-kamata.html"}]}
+</script>
+<link rel="prev" href="https://mojinvesticioniput.com/clanci/rizik-u-investiranju.html">
+  <link rel="next" href="https://mojinvesticioniput.com/clanci/psihologija-trzista.html">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"Složena kamata","description":"Kamata na kamatu, pravilo 72 i zašto je vreme najmoćniji saveznik investitora.","inLanguage":"sr-RS","author":{"@type":"Person","name":"Nemanja Vidačić","url":"https://mojinvesticioniput.com/o-autoru.html"},"publisher":{"@type":"Organization","name":"Moj Investicioni Put"},"mainEntityOfPage":"https://mojinvesticioniput.com/clanci/slozena-kamata.html","datePublished":"2026-07-23","dateModified":"2026-11-14","image":"https://mojinvesticioniput.com/assets/og-image-v2.png"}
+</script>
+  <nav class="main-nav" id="glavni-meni">
+    <ul>
+      <li><a href="../index.html">Početna</a></li>
+      <li><a href="../index.html#pojam">Investiranje</a></li>
+      <li><a href="../index.html#berza">Berza</a></li>
+      <li><a href="../index.html#poceti">Kako početi</a></li>
+      <li><a href="../analiza-kompanija.html">Analiza</a></li>
+      <li><a href="../lista-pojmova.html">Pojmovi</a></li>
+      <li><a href="../literatura.html">Izvori</a></li>
+      <li><a href="../o-autoru.html">O autoru</a></li>
+      <li><a href="../kontakt.html">Kontakt</a></li>
+    </ul>
+    <div class="lang-switch">
+      <a href="#" class="active" aria-current="true">Srpski</a><span class="sep">·</span>
+      
+      <a href="../no/artikler/rentes-rente.html">Norsk</a>
+    </div>
+  </nav>
+<main id="glavni-sadrzaj">
+<div id="view-pojam-5" class="view view-article">
+    <div class="article-hero">
+      <div class="article-hero-inner">
+        <nav class="krume" aria-label="Breadcrumb"><a href="../index.html">Početna</a><span class="krume-sep">›</span><span aria-current="page">Složena kamata</span></nav>
+        <p class="article-category">Investiranje kao pojam</p>
+        <h1 class="article-title">Složena kamata</h1>
+        <p class="article-deck">Kamata na kamatu, pravilo 72 i zašto je vreme najmoćniji saveznik investitora.</p>
+        <div class="article-meta"><span>Autor: <a href="../o-autoru.html">Nemanja Vidačić</a></span><span>Objavljeno: <time datetime="2026-07-23">23. jul 2026</time></span><span>Ažurirano: <time datetime="2026-11-14">14. novembar 2026</time></span><span><a href="../metodologija.html">Metodologija</a></span></div>
+      </div>
+    </div>
+    <div class="article-body">
+      <div class="article-content">
+      <div class="art-hero-ill"><svg class="ill ill-lg" viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<g class="rise"><rect x="60"  y="164" width="34" height="22" rx="3" fill="#b8973a" opacity=".45"/></g>
+<g class="rise" style="animation-delay:.1s"><rect x="106" y="148" width="34" height="38" rx="3" fill="#b8973a" opacity=".55"/></g>
+<g class="rise" style="animation-delay:.2s"><rect x="152" y="124" width="34" height="62" rx="3" fill="#b8973a" opacity=".65"/></g>
+<g class="rise" style="animation-delay:.3s"><rect x="198" y="98"  width="34" height="88" rx="3" fill="#b8973a" opacity=".78"/></g>
+<g class="rise" style="animation-delay:.4s"><rect x="244" y="70"  width="34" height="116" rx="3" fill="#d4ad4f" opacity=".9"/></g>
+<g class="rise" style="animation-delay:.5s"><rect x="290" y="38"  width="34" height="148" rx="3" fill="#d4ad4f"/></g>
+<path d="M77 158 C140 150 210 112 307 34" fill="none" stroke="#5fba7d" stroke-width="2.6"
+  stroke-dasharray="4 4" class="draw"/>
+<circle cx="307" cy="34" r="6" fill="#5fba7d" class="pulse"/>
+<line x1="50" y1="186" x2="350" y2="186" stroke="#b8973a" stroke-width="2" opacity=".45"/>
+<text x="60" y="206" fill="#7d8598" font-size="12" font-family="monospace">1. god</text>
+<text x="340" y="206" text-anchor="end" fill="#d4ad4f" font-size="12" font-family="monospace">30. god</text></svg></div>
+      <p>Ulog od 1.000€ uz prosečan godišnji prinos od 8% postaje preko 10.000€ za 30 godina — bez da ste dodali ijedan evro više. Ajnštajn je (navodno) složenu kamatu nazvao osmim čudom sveta. Bez obzira da li je to zaista rekao, matematika iza toga jeste čudo — i evo tačno zašto.</p>
+
+      <p>Složena kamata je proces akumulacije kamate na prvobitni iznos novca koji ste uložili (tj. glavnica), gde se kamata zaračunava i na već ostvarenu kamatu. To je ključ njene moći i razlog zašto je važna za investiranje. Evo matematičke formule <span class="art-ref">(Investopedia, 2025d)</span>:</p>
+
+      <div class="formula-box">
+        <p class="formula-label">Formula složene kamate</p>
+        <p class="formula-main">P = C × (1 + r)<sup>n × t</sup></p>
+        <table class="formula-table">
+          <tbody>
+            <tr><th>P</th><td>ukupna vrednost</td></tr>
+            <tr><th>C</th><td>početni depozit</td></tr>
+            <tr><th>r</th><td>kamatna stopa / stopa rasta</td></tr>
+            <tr><th>n</th><td>koliko se puta kamatna stopa plaća</td></tr>
+            <tr><th>t</th><td>koliko godina je novac uložen</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Ako imate averziju prema matematici ili prosto ne razumete formule, u narednom pasusu ćemo putem primera bliže objasniti postupak računanja.</p>
+
+      <p>Uzmimo primer iz prethodnog poglavlja sa početnim ulaganjem od 100 USD u S&amp;P 500. Želimo da izračunamo ukupnu vrednost nakon tri godine, po prosečnoj kamatnoj stopi/stopi rasta od 7% godišnje. Koristeći gore navedenu matematičku formulu dobijamo sledeće:</p>
+
+      <div class="formula-box formula-box--result">
+        <p class="formula-main">P = 100 × (1 + 0,07)<sup>3</sup> = 122,5 USD</p>
+        <p class="formula-note">Zaokruženo — nakon tri godine uloženi kapital od 100 USD sa kamatnom stopom od 7% vredi 122,5 USD.</p>
+      </div>
+
+      <p>Još jednostavnije, korak po korak:</p>
+
+      <div class="tabela-wrap"><table class="calc-table">
+        <thead><tr><th>Godina</th><th>Početak</th><th>Rast 7%</th><th>Kraj godine</th></tr></thead>
+        <tbody>
+          <tr><td>Prva</td><td>100 USD</td><td>+ 7,00</td><td><strong>107 USD</strong></td></tr>
+          <tr><td>Druga</td><td>107 USD</td><td>+ 7,49</td><td><strong>114,5 USD</strong></td></tr>
+          <tr><td>Treća</td><td>114,5 USD</td><td>+ 8,02</td><td><strong>122,5 USD</strong></td></tr>
+        </tbody>
+      </table></div>
+
+      <p>Složena kamata daje najveći efekat kada:</p>
+      <ul class="art-list">
+        <li><strong>a)</strong> uložite veći kapital odjednom ili redovno dodajete novac (npr. mesečno ili godišnje);</li>
+        <li><strong>b)</strong> držite investiciju dugoročno — što duže, to bolje.</li>
+      </ul>
+
+      <p>Složena kamata je čista matematika, a ne mašta. Često se pripisuje Albertu Ajnštajnu da je složenu kamatu nazvao „osmim svetskim čudom", ali to nije potvrđeno. Ipak, ko god je to rekao, razumeo je njenu moć, ili prema navođenju The Motley Fool <span class="art-ref">(2024)</span>: ko je shvati, zarađuje; ko ne, plaća.</p>
+
+      <p class="art-warn">⚠️ Ali, pristupajte sa oprezom — složena kamata može biti i neprijatelj. Ako se zadužite 100 $ na 3 godine uz kamatu od 7%, dugovaćete 122,5 $. Što je veća kamata ili duži period otplate, to više plaćate. Gotovinski krediti i kreditne kartice često imaju kamate i do 2–3 puta veće, te stoga budite pažljivi!</p>
+
+      <h3> Formula pravila 72</h3>
+
+      <p>Želite brzu procenu koliko vremena je potrebno da udvostručite novac bez kalkulatora? Pravilo 72 je jednostavan alat za to. Formula je:</p>
+
+      <div class="formula-box">
+        <p class="formula-label">Pravilo 72</p>
+        <p class="formula-main">V = 72 ÷ r</p>
+        <table class="formula-table">
+          <tbody>
+            <tr><th>V</th><td>vreme potrebno da se stečeni kapital udvostruči, izraženo u godinama</td></tr>
+            <tr><th>r</th><td>kamatna stopa po kojoj stečeni kapital raste</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><strong>Primer:</strong> koliko je potrebno da se kapital udvostruči uz godišnju stopu od 8%?</p>
+
+      <div class="formula-box formula-box--result">
+        <p class="formula-main">V = 72 ÷ 8 = <span class="formula-hl">9 godina</span></p>
+      </div>
+
+      <p>Što je stopa prinosa veća, to je vreme kraće, i obrnuto. Grafikon ispod pokazuje tu vezu:</p>
+
+      <figure class="art-figure art-chart">
+        <figcaption class="chart-head">Pravilo 72 · koliko godina do udvostručenja kapitala</figcaption>
+        <svg viewBox="0 0 560 280" width="560" height="280" xmlns="http://www.w3.org/2000/svg" role="img"
+             aria-label="Grafikon: broj godina potreban da se kapital udvostruči pri različitim godišnjim stopama prinosa">
+          <line x1="70.0" y1="22" x2="70.0" y2="246" stroke="#3a4255" stroke-width="1" stroke-dasharray="3"/><text x="70.0" y="262" text-anchor="middle" fill="#7d8598" font-size="11" font-family="monospace">0</text><line x1="170.0" y1="22" x2="170.0" y2="246" stroke="#3a4255" stroke-width="1" stroke-dasharray="3"/><text x="170.0" y="262" text-anchor="middle" fill="#7d8598" font-size="11" font-family="monospace">9</text><line x1="270.0" y1="22" x2="270.0" y2="246" stroke="#3a4255" stroke-width="1" stroke-dasharray="3"/><text x="270.0" y="262" text-anchor="middle" fill="#7d8598" font-size="11" font-family="monospace">18</text><line x1="370.0" y1="22" x2="370.0" y2="246" stroke="#3a4255" stroke-width="1" stroke-dasharray="3"/><text x="370.0" y="262" text-anchor="middle" fill="#7d8598" font-size="11" font-family="monospace">27</text><line x1="470.0" y1="22" x2="470.0" y2="246" stroke="#3a4255" stroke-width="1" stroke-dasharray="3"/><text x="470.0" y="262" text-anchor="middle" fill="#7d8598" font-size="11" font-family="monospace">36</text>
+          <text x="58" y="45" text-anchor="end" fill="#c8bfaa" font-size="14" font-family="monospace">2%</text><rect x="70" y="30" width="400.0" height="21" rx="3" fill="#c0392b" opacity="0.85" class="r72bar" style="animation-delay:0.00s"/><text x="480.0" y="45" fill="#c0392b" font-size="14" font-family="monospace" font-weight="700">36 god.</text><text x="58" y="81" text-anchor="end" fill="#c8bfaa" font-size="14" font-family="monospace">4%</text><rect x="70" y="66" width="200.0" height="21" rx="3" fill="#d4ad4f" opacity="0.85" class="r72bar" style="animation-delay:0.09s"/><text x="280.0" y="81" fill="#d4ad4f" font-size="14" font-family="monospace" font-weight="700">18 god.</text><text x="58" y="117" text-anchor="end" fill="#c8bfaa" font-size="14" font-family="monospace">6%</text><rect x="70" y="102" width="133.3" height="21" rx="3" fill="#d4ad4f" opacity="0.85" class="r72bar" style="animation-delay:0.18s"/><text x="213.3" y="117" fill="#d4ad4f" font-size="14" font-family="monospace" font-weight="700">12 god.</text><text x="58" y="153" text-anchor="end" fill="#c8bfaa" font-size="14" font-family="monospace">8%</text><rect x="70" y="138" width="100.0" height="21" rx="3" fill="#5fba7d" opacity="0.85" class="r72bar" style="animation-delay:0.27s"/><text x="180.0" y="153" fill="#5fba7d" font-size="14" font-family="monospace" font-weight="700">9 god.</text><text x="58" y="189" text-anchor="end" fill="#c8bfaa" font-size="14" font-family="monospace">10%</text><rect x="70" y="174" width="80.0" height="21" rx="3" fill="#5fba7d" opacity="0.85" class="r72bar" style="animation-delay:0.36s"/><text x="160.0" y="189" fill="#5fba7d" font-size="14" font-family="monospace" font-weight="700">7.2 god.</text><text x="58" y="225" text-anchor="end" fill="#c8bfaa" font-size="14" font-family="monospace">12%</text><rect x="70" y="210" width="66.7" height="21" rx="3" fill="#5fba7d" opacity="0.85" class="r72bar" style="animation-delay:0.45s"/><text x="146.7" y="225" fill="#5fba7d" font-size="14" font-family="monospace" font-weight="700">6 god.</text>
+          <line x1="70" y1="22" x2="70" y2="246" stroke="#b8973a" stroke-width="2"/>
+          <text x="280" y="278" text-anchor="middle" fill="#7d8598" font-size="12"
+                font-family="monospace">godina do udvostručenja</text>
+        </svg>
+        <p class="chart-note">Razlika je dramatična: pri stopi od 2% kapitalu treba 36 godina da se udvostruči,
+        a pri 12% samo 6 godina. Svaki dodatni procentni poen prinosa vredi mnogo više nego što deluje na prvi pogled.</p>
+      </figure>
+
+      <div class="r72-widget">
+        <p class="r72-label">Izračunajte za svoju stopu — pomerite klizač</p>
+        <div class="r72-row">
+          <input type="range" id="r72-rng" min="1" max="20" step="0.5" value="6" aria-label="Godišnja kamatna stopa u procentima">
+          <span class="r72-rate" id="r72-rate">6 %</span>
+        </div>
+        <p class="r72-out">72 ÷ <span id="r72-r">6</span> = <strong id="r72-years">12,0</strong> godina do udvostručenja</p>
+      </div>
+
+      <p>Probajte sami: koliko je potrebno za udvostručenje kapitala uz stopu od 6%? Ako ste dobili 12 godina — tačno je!</p>
+
+      <p>Vreme je ključni saveznik složene kamate. Što duže ulažete, to je njen efekat snažniji.</p>
+      
+
+      <p class="crvena-nit" style="font-family:'Source Serif 4',Georgia,serif;font-size:1rem;line-height:1.75;color:var(--muted);font-style:italic;border-top:1px solid var(--rule);padding-top:1.2rem;margin-top:2rem;">Složena kamata je moćna — ali tržište nije uvek racionalno. U sledećem delu bavim se psihologijom tržišta i zašto emocije često pokvare i najbolje planove.</p></div>
+      <nav class="serija" aria-label="Navigacija kroz poglavlja"><a class="serija-link serija-prev" href="rizik-u-investiranju.html" rel="prev"><span class="serija-lab">← Prethodno poglavlje</span><span class="serija-nas">Razumevanje rizika</span></a><a class="serija-link serija-next" href="psihologija-trzista.html" rel="next"><span class="serija-lab">→ Sledeće poglavlje</span><span class="serija-nas">Psihologija tržišta</span></a></nav>
+      <section class="vezano" aria-label="Pročitaj dalje"><h2 class="vezano-h">Pročitaj dalje</h2><div class="vezano-grid"><a class="vezano-kartica" href="poredjenje-investicija.html"><span class="vezano-nas">Sličnosti i razlike među investicijama</span><span class="vezano-opis">Ulazna cena, ROI i zašto štednja u banci često gubi trku sa inflacijom.</span></a><a class="vezano-kartica" href="investicioni-cilj-i-strategija.html"><span class="vezano-nas">Investicioni cilj i strategija</span><span class="vezano-opis">Četiri cilja, četiri strategije i metoda prosečnog troška (DCA).</span></a><a class="vezano-kartica" href="kako-poceti-sa-investiranjem.html"><span class="vezano-nas">Kako početi sa ulaganjem?</span><span class="vezano-opis">Prvi koraci — od hitne rezerve do izbora brokera i prve kupovine.</span></a></div></section>
+      <div class="article-nav">
+        <a href="../index.html">← Naslovna</a>
+        <span style="font-family:'DM Mono',monospace;font-size:0.62rem;color:#4a5568;">Investiranje kao pojam</span>
+        <a href="../index.html#pojam">Sva poglavlja →</a>
+      </div>
+      <div class="article-footer">
+        <a href="../index.html">Moj Investicioni Put</a> &nbsp;·&nbsp; <a class="footer-met" href="../metodologija.html">Metodologija</a> &nbsp;·&nbsp; <a href="../privatnost.html">Privatnost</a> &nbsp;·&nbsp; Sadržaj je isključivo obrazovnog karaktera i ne predstavlja finansijski savet.
+      </div>
+    </div>
+  </div><!-- /view-pojam-5 -->
+</main>
+<script src="../assets/app.js"></script>
+</body>
+</html>

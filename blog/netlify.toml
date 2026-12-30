@@ -1,0 +1,7 @@
+# Osnovni direktorijum u Netlify-ju: blog (ako je blog u podfolderu repozitorijuma)
+[build]
+  publish = "site"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"

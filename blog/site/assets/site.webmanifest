@@ -1,0 +1,14 @@
+{
+  "name": "Moj Investicioni Put",
+  "short_name": "Investicioni Put",
+  "description": "Blog o dugoročnom investiranju na berzi za ljude iz Srbije i sa Balkana.",
+  "lang": "sr-RS",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#f5f0e8",
+  "theme_color": "#18181b",
+  "icons": [
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

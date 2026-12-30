@@ -1,0 +1,10 @@
+{
+  "name": "moj-investicioni-put",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Statički blog + Netlify funkcije za brojanje preuzimanja liste",
+  "dependencies": {
+    "@netlify/blobs": "^10.0.0"
+  }
+}
