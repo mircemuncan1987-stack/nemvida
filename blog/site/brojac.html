@@ -44,6 +44,8 @@
           <tbody id="b-telo"></tbody>
           <tfoot><tr><td style="padding:.5rem;font-weight:700;">Ukupno</td><td id="b-sr" style="text-align:right;padding:.5rem;font-weight:700;">0</td><td id="b-no" style="text-align:right;padding:.5rem;font-weight:700;">0</td></tr></tfoot>
         </table>
+        <p style="margin-top:1.6rem;font-size:.9rem;color:#6b6552;">Kontekst objave: <strong id="b-ctx">…</strong> (brojanje radi samo kada piše „production“).</p>
+        <p><button type="button" id="b-probni" style="padding:.6rem 1rem;font-family:'DM Mono',monospace;cursor:pointer;">Probni upis (srpski +1)</button> <span id="b-odg" style="font-family:'DM Mono',monospace;"></span></p>
       </div>
       <div class="article-footer">
         <a href="index.html">Moj Investicioni Put</a> &nbsp;·&nbsp; <a class="footer-met" href="metodologija.html">Metodologija</a> &nbsp;·&nbsp; <a href="privatnost.html">Privatnost</a> &nbsp;·&nbsp; Sadržaj je isključivo obrazovnog karaktera i ne predstavlja finansijski savet.
@@ -51,13 +53,18 @@
     </div>
   </div><!-- /view-brojac -->
 <script>
+function ucitaj(){
 fetch('/api/brojac',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
-  var t=document.getElementById('b-telo');
+  var t=document.getElementById('b-telo');t.innerHTML='';
   d.nedelje.forEach(function(n){var tr=document.createElement('tr');[n.nedelja,n.sr,n.no].forEach(function(v,i){var td=document.createElement('td');td.textContent=v;td.style.padding='.5rem';td.style.borderBottom='1px solid #d9d1bd';if(i)td.style.textAlign='right';tr.appendChild(td)});t.appendChild(tr)});
   document.getElementById('b-sr').textContent=d.zbir.sr;document.getElementById('b-no').textContent=d.zbir.no;
-  document.getElementById('b-status').style.display='none';document.getElementById('b-tabela').style.display='table';
-  if(!d.nedelje.length){var s=document.getElementById('b-status');s.style.display='';s.textContent='Još nema preuzimanja.'}
-}).catch(function(){document.getElementById('b-status').textContent='Brojač trenutno nije dostupan.'});
+  document.getElementById('b-ctx').textContent=d.kontekst||'nepoznat';
+  var s=document.getElementById('b-status');
+  if(d.nedelje.length){s.style.display='none';document.getElementById('b-tabela').style.display='table'}else{s.style.display='';s.textContent='Još nema preuzimanja.'}
+}).catch(function(){document.getElementById('b-status').textContent='Brojač trenutno nije dostupan.'});}
+ucitaj();
+document.getElementById('b-probni').addEventListener('click',function(){var o=document.getElementById('b-odg');o.textContent='šaljem…';
+  fetch('/api/preuzimanje',{method:'POST',body:'sr'}).then(function(r){o.textContent='odgovor funkcije: '+r.status+(r.status===204?' (prihvaćeno)':'');ucitaj()}).catch(function(){o.textContent='slanje nije uspelo (mreža ili blokator)'})});
 </script>
 </main>
 <script src="assets/app.js"></script>

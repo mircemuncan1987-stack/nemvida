@@ -47,7 +47,7 @@ export async function obradi(req, context, store, sada = new Date()) {
 }
 
 // Vraća zbir po jeziku i po nedelji (za stranicu /brojac).
-export async function izvestaj(req, store) {
+export async function izvestaj(req, store, context) {
   if (req.method !== "GET") return odgovor(405, { Allow: "GET" });
   const { blobs } = await store.list();
   const redovi = {};
@@ -60,7 +60,7 @@ export async function izvestaj(req, store) {
     zbir[jezik] += n;
   }
   const lista = Object.keys(redovi).sort().reverse().map((ned) => ({ nedelja: ned, ...redovi[ned] }));
-  return new Response(JSON.stringify({ zbir, nedelje: lista }), {
+  return new Response(JSON.stringify({ zbir, nedelje: lista, kontekst: context?.deploy?.context ?? null }), {
     status: 200,
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
   });
