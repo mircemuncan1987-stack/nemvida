@@ -1017,7 +1017,16 @@ export interface FinalVerdictInputs {
   pricedForPerfection: boolean;
 }
 
-export type Verdict4 = "Kupovina" | "Držanje" | "Čekaj — preskupo" | "Izbegavanje" | "Nedovoljno podataka";
+// Pojašnjenje svake ocene (prikazuje se kao napomena uz ocenu).
+export const VERDICT_EXPLANATION: Record<string, string> = {
+  "Kupovina": "Procenjen rast je solidan (5%+ godišnje), a cena ne uračunava ekstremna očekivanja.",
+  "Držanje": "Rast je spor (0–5% godišnje) — pre za držanje postojeće pozicije nego za novu kupovinu.",
+  "Čekaj — preskupo": "Rast je solidan, ali cena već uračunava gotovo savršeno izvršenje — bolje sačekati povoljniji ulaz.",
+  "Preskoči — rast izostaje": "Procenjen rast je 0% godišnje ili manje (stagnacija ili pad) — nedovoljno da opravda ulaganje, bez obzira na cenu.",
+  "Nedovoljno podataka": "Nema dovoljno podataka o rastu za konačan sud.",
+};
+
+export type Verdict4 = "Kupovina" | "Držanje" | "Čekaj — preskupo" | "Preskoči — rast izostaje" | "Nedovoljno podataka";
 
 // Koji red pravila (vidi VERDICT_RULES ispod) je doveo do ovog suda — UI
 // koristi ovo da uvek prikaže CEO sistem pravila i istakne primenjeni red,
@@ -1044,7 +1053,7 @@ export interface VerdictRuleRow {
 }
 
 export const VERDICT_RULES: VerdictRuleRow[] = [
-  { rule: "rast-upitan", growthCondition: "Upitan (0% ili manje godišnje)", priceCondition: "Bilo koja — cena nije ni bitna", verdict: "Izbegavanje" },
+  { rule: "rast-upitan", growthCondition: "Upitan (0% ili manje godišnje)", priceCondition: "Bilo koja — cena nije ni bitna", verdict: "Preskoči — rast izostaje" },
   { rule: "rast-spor", growthCondition: "Nizak (0–5% godišnje)", priceCondition: "Bilo koja — cena nije ni bitna", verdict: "Držanje" },
   { rule: "cena-preskupa", growthCondition: "Umeren ili visok (5%+ godišnje)", priceCondition: "Uračunava skoro savršeno izvršenje (PEG > 2,5 ili EV/EBITDA > 25)", verdict: "Čekaj — preskupo" },
   { rule: "razumna-cena", growthCondition: "Umeren ili visok (5%+ godišnje)", priceCondition: "Razumna — ne uračunava ekstremna očekivanja", verdict: "Kupovina" },
@@ -1088,7 +1097,7 @@ export function buildFinalVerdict(inputs: FinalVerdictInputs): FinalVerdict {
   let rule: VerdictRule;
   let reasoning: string;
   if (gScore === -1) {
-    verdict = "Izbegavanje";
+    verdict = "Preskoči — rast izostaje";
     rule = "rast-upitan";
     reasoning = `Rast je ${inputs.growthEstimateRange} (${inputs.growthLabel.toLowerCase()}) — nedovoljno da opravda ulaganje, bez obzira na cenu.${
       inputs.topRiskDetail ? ` Najveći rizik: ${inputs.topRiskDetail}.` : ""

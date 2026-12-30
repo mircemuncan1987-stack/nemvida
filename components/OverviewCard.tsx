@@ -22,7 +22,7 @@ import {
   type HistoricalPricePoint,
   type MultipleReadingTone,
 } from "@/lib/buildModel";
-import { type FilterCheck } from "@/lib/model";
+import { VERDICT_EXPLANATION, type FilterCheck } from "@/lib/model";
 import PriceHistoryChart from "@/components/PriceHistoryChart";
 import { fetchDailyPriceHistory, fetchPriceHistory, fetchStockAnalysisFcf, searchSymbols, translateToSerbian, type SearchResult } from "@/lib/clientData";
 
@@ -491,7 +491,14 @@ export default function OverviewCard() {
               <div className="text-2xl font-bold">{scores.composite != null ? scores.composite.toFixed(1) : "—"}</div>
               <div className="text-xs font-bold">{finalVerdict.verdict}</div>
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 flex-1 min-w-[200px]">{finalVerdict.detail}</p>
+            <div className="text-xs text-zinc-500 dark:text-zinc-400 flex-1 min-w-[200px] space-y-1">
+              <p>{finalVerdict.detail}</p>
+              {VERDICT_EXPLANATION[finalVerdict.verdict] && (
+                <p className="text-zinc-400 dark:text-zinc-500">
+                  <b>Šta znači „{finalVerdict.verdict}“:</b> {VERDICT_EXPLANATION[finalVerdict.verdict]}
+                </p>
+              )}
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <DimensionBadge title="Poslovanje" score={scores.business.score} label={scores.business.label} />
