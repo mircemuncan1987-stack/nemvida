@@ -13,4 +13,4 @@ Publish directory i functions su već u `blog/netlify.toml`.
 ## Brojač
 Dugme na stranici liste je običan link do PDF-a. Klik šalje jezik (`sr` ili `no`) na `/api/preuzimanje`.
 Zbir se vidi na `/brojac` (noindex, nije u sitemap-u, bez linka sa bloga). Broji samo `production` deploy.
-Resetovanje: Netlify → projekat → Blobs → store `preuzimanja` → obriši ključeve.
+Resetovanje: promeni ime skladišta (`getStore({ name: ... })`) u obe funkcije; novo ime počinje od nule.
