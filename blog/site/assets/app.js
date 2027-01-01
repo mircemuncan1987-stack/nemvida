@@ -126,12 +126,12 @@
       { tekst: '"Tržište je sredstvo za prenos novca od nestrpljivih ka strpljivima."', autor: '— Warren Buffett' },
       { tekst: '"Cena je ono što plaćaš. Vrednost je ono što dobijaš."', autor: '— Warren Buffett' },
       { tekst: '"Neko sedi u hladu danas jer je neko davno posadio drvo."', autor: '— Warren Buffett' },
-      { tekst: '"Daleko više novca su investitori izgubili pripremajući se za korekcije ili pokušavajući da ih predvide, nego u samim korekcijama."', autor: '— Peter Lynch, One Up on Wall Street (1989)' },
+      { tekst: '"Daleko više novca su investitori izgubili pripremajući se za korekcije ili pokušavajući da ih predvide, nego u samim korekcijama."', autor: '— Peter Lynch' },
       { tekst: '"Veliko bogatstvo se ne gradi kupovinom i prodajom — već čekanjem."', autor: '— Charlie Munger' },
-      { tekst: '"Sve što znam je da ne znam ništa — ali znam to bolje od većine."', autor: '— Charlie Munger' },
+      { tekst: '"Znati šta ne znaš korisnije je nego biti briljantan."', autor: '— Charlie Munger' },
       { tekst: '"Berza je puna ljudi koji znaju cenu svega, a vrednost ničega."', autor: '— Philip A. Fisher, Common Stocks and Uncommon Profits (1958)' },
       { tekst: '"Investiranje je biznis u kom možeš izgledati veoma glupo dugi period — pre nego što se ispostavi da si bio u pravu."', autor: '— Bill Ackman' },
-      { tekst: '"Investitor koji paniči kada tržište pada nije investitor — on je špekulant koji nije znao šta radi."', autor: '— Benjamin Graham' },
+      { tekst: '"Investitor koji dozvoli da ga uspaniči neopravdan pad tržišta svoju osnovnu prednost pretvara u osnovnu manu."', autor: '— Benjamin Graham' },
       { tekst: '"Ne možeš predvideti, ali možeš biti pripremljen."', autor: '— Howard Marks' },
     ];
     let citatIdx = 0;
@@ -145,7 +145,7 @@
         qCite.textContent = citati[citatIdx].autor;
         qText.style.opacity = '1'; qCite.style.opacity = '1';
       }, 500);
-    }, 6000);
+    }, 10000);
 
     // ── Quiz ──
     function quizCheck(btn, result) {

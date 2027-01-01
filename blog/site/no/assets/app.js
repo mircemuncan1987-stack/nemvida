@@ -126,12 +126,12 @@
       { tekst: '"Aksjemarkedet er en mekanisme for å overføre penger fra de utålmodige til de tålmodige."', autor: '— Warren Buffett' },
       { tekst: '"Pris er det du betaler. Verdi er det du får."', autor: '— Warren Buffett' },
       { tekst: '"Noen sitter i skyggen i dag fordi noen plantet et tre for lenge siden."', autor: '— Warren Buffett' },
-      { tekst: '"Investorer har tapt langt mer penger ved å forberede seg på eller forsøke å forutsi korreksjoner, enn i selve korreksjonene."', autor: '— Peter Lynch, One Up on Wall Street (1989)' },
+      { tekst: '"Investorer har tapt langt mer penger ved å forberede seg på eller forsøke å forutsi korreksjoner, enn i selve korreksjonene."', autor: '— Peter Lynch' },
       { tekst: '"Store formuer bygges ikke ved å kjøpe og selge — men ved å vente."', autor: '— Charlie Munger' },
-      { tekst: '"Alt jeg vet er at jeg ikke vet noe — men jeg vet det bedre enn de fleste."', autor: '— Charlie Munger' },
+      { tekst: '"Å vite hva du ikke vet, er mer nyttig enn å være briljant."', autor: '— Charlie Munger' },
       { tekst: '"Aksjemarkedet er fullt av folk som kjenner prisen på alt, men verdien av ingenting."', autor: '— Philip A. Fisher, Common Stocks and Uncommon Profits (1958)' },
       { tekst: '"Investering er en bransje der du kan se veldig dum ut i lang tid — før det viser seg at du hadde rett."', autor: '— Bill Ackman' },
-      { tekst: '"En investor som får panikk når markedet faller, er ikke en investor — han er en spekulant som ikke visste hva han gjorde."', autor: '— Benjamin Graham' },
+      { tekst: '"En investor som lar seg skremme av et uberettiget kursfall, gjør sin største fordel om til en ulempe."', autor: '— Benjamin Graham' },
       { tekst: '"Du kan ikke forutsi, men du kan være forberedt."', autor: '— Howard Marks' },
     ];
     let citatIdx = 0;
@@ -145,7 +145,7 @@
         qCite.textContent = citati[citatIdx].autor;
         qText.style.opacity = '1'; qCite.style.opacity = '1';
       }, 500);
-    }, 6000);
+    }, 10000);
 
     // ── Quiz ──
     function quizCheck(btn, result) {
